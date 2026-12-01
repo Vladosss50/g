@@ -123,12 +123,44 @@ kbd { color: #3f7775; font-size: 9px; border-left: 1px solid #62b1ab; padding-le
 .stage-label { position: absolute; top: 77px; z-index: 3; color: rgba(232,246,235,.5); font: 8px var(--mono); letter-spacing: .18em; }
 .stage-label-input { left: 16px; }
 .stage-label-output { right: 16px; }
-.stage-shelf { position: absolute; left: 16px; bottom: 43px; width: 110px; height: 78px; z-index: 4; display: flex; align-items: center; gap: 4px; padding: 10px 7px; border: 1px solid rgba(143,240,211,.25); background: rgba(12,22,27,.75); box-shadow: inset 0 0 0 4px rgba(143,240,211,.03); transform: skewY(-2deg); }
+.stage-shelf { position: absolute; left: 16px; bottom: 43px; width: 132px; height: 78px; z-index: 4; display: flex; align-items: center; gap: 4px; padding: 10px 7px; border: 1px solid rgba(143,240,211,.25); background: rgba(12,22,27,.75); box-shadow: inset 0 0 0 4px rgba(143,240,211,.03); transform: skewY(-2deg); }
 .stage-shelf::before { content: ""; position: absolute; left: 0; right: 0; top: -7px; height: 6px; background: var(--cyan-dim); opacity: .7; }
 .stage-token { min-width: 17px; padding: 5px 3px; color: #0f2020; background: var(--cyan); font: 9px var(--mono); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: transform .7s cubic-bezier(.2,.8,.2,1), background .3s; }
 .stage-step-1 .stage-token { transform: translateX(calc((var(--token-index, 0)) * 3px)); }
 .stage-step-2 .stage-token { background: var(--yellow); }
 .stage-step-3 .stage-token { background: var(--green); }
+.stage-anagram .stage-room::before { background: linear-gradient(145deg, #403331, #232b31 70%); }
+.stage-anagram .stage-window span { background: #ffb26d; box-shadow: 0 0 10px #ffb26d; }
+.stage-anagram .stage-shelf { border-color: rgba(255,178,109,.45); }
+.stage-anagram .stage-token { background: #ffb26d; }
+.stage-search .stage-room::before { background: linear-gradient(145deg, #293d37, #1d2b31 70%); }
+.stage-search .stage-window span { background: #b4e982; box-shadow: 0 0 10px #b4e982; }
+.stage-search .stage-shelf { border-color: rgba(180,233,130,.42); }
+.stage-search .stage-token { background: #b4e982; }
+.stage-sum .stage-room::before { background: linear-gradient(145deg, #493728, #283239 70%); }
+.stage-sum .stage-window span { background: #f8cc68; box-shadow: 0 0 10px #f8cc68; }
+.stage-sum .stage-shelf { border-color: rgba(248,204,104,.5); }
+.stage-sum .stage-token { background: #f8cc68; }
+.stage-filter .stage-room::before { background: linear-gradient(145deg, #293b46, #202b32 70%); }
+.stage-filter .stage-window span { background: #73d6ff; box-shadow: 0 0 10px #73d6ff; }
+.stage-filter .stage-shelf { border-color: rgba(115,214,255,.45); }
+.stage-filter .stage-token { background: #73d6ff; }
+.stage-unique .stage-room::before { background: linear-gradient(145deg, #2d3f3e, #222c35 70%); }
+.stage-unique .stage-window span { background: #ff9272; box-shadow: 0 0 10px #ff9272; }
+.stage-unique .stage-shelf { border-color: rgba(255,146,114,.45); }
+.stage-unique .stage-token { background: #ff9272; }
+.stage-peak .stage-room::before { background: linear-gradient(145deg, #44372b, #2c3131 70%); }
+.stage-peak .stage-window span { background: #ffcf73; box-shadow: 0 0 10px #ffcf73; }
+.stage-peak .stage-shelf { border-color: rgba(255,207,115,.48); }
+.stage-peak .stage-token { background: #ffcf73; }
+.stage-counter .stage-room::before { background: linear-gradient(145deg, #2d3746, #202a34 70%); }
+.stage-counter .stage-window span { background: #9bd7ff; box-shadow: 0 0 10px #9bd7ff; }
+.stage-counter .stage-shelf { border-color: rgba(155,215,255,.45); }
+.stage-counter .stage-token { background: #9bd7ff; }
+.stage-sort .stage-room::before { background: linear-gradient(145deg, #4a342f, #2c3036 70%); }
+.stage-sort .stage-window span { background: #ffad8b; box-shadow: 0 0 10px #ffad8b; }
+.stage-sort .stage-shelf { border-color: rgba(255,173,139,.45); }
+.stage-sort .stage-token { background: #ffad8b; }
 .stage-conveyor { position: absolute; left: 31%; right: 19%; bottom: 56px; height: 21px; z-index: 3; border-top: 2px solid #52676b; border-bottom: 2px solid #52676b; display: flex; justify-content: space-around; align-items: center; background: rgba(8,14,18,.55); }
 .stage-conveyor span { width: 9px; height: 9px; border: 1px solid #7d9090; border-radius: 50%; background: #26393c; }
 .stage-step-1 .stage-conveyor span { animation: belt-move .65s linear infinite; }
