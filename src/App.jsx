@@ -6,6 +6,8 @@ const levels = [
     index: "01",
     title: "Разворот списка",
     short: "Reverse protocol",
+    mission: "Собери новый список в обратном порядке.",
+    levelHint: "Сначала посмотри на входные данные, затем измени только код ниже.",
     description: "Переверни последовательность, не потеряв ни одного элемента. Решение должно вернуть новый список в обратном порядке.",
     goal: "result == expected",
     constraint: "3 строки · Python",
@@ -21,6 +23,8 @@ const levels = [
     index: "02",
     title: "Анаграмма",
     short: "Anagram cipher",
+    mission: "Проверь, состоят ли две строки из одинаковых букв.",
+    levelHint: "Тебе не нужно менять входные строки. Найди способ сравнить их состав.",
     description: "Две строки выглядят разными, но могут состоять из одинаковых букв. Определи, являются ли они анаграммами.",
     goal: "result is True",
     constraint: "4 строки · Python",
@@ -36,6 +40,8 @@ const levels = [
     index: "03",
     title: "Точка входа",
     short: "Complexity gate",
+    mission: "Проверь, есть ли цель внутри списка чисел.",
+    levelHint: "Ответ должен быть логическим значением: True или False.",
     description: "Найди, встречается ли цель в массиве. Оставь решение коротким и понятным для следующего инженера.",
     goal: "result is True",
     constraint: "2 строки · Python",
@@ -69,12 +75,33 @@ function normalizePythonValue(raw) {
 
 function buildTrace(level, result, fallback) {
   const states = fallback.states || ["input", "transform", "result"];
-  return states.map((label, index) => {
-    let value = label === "result" ? result : index === 0 ? level.input : "…";
+  const copy = {
+    reverse: [
+      ["Вход", "items", "исходная последовательность"],
+      ["Преобразование", "items[::-1]", "читаем справа налево"],
+      ["Результат", "result", "готово к проверке"],
+    ],
+    anagram: [
+      ["Вход", "left / right", "две исходные строки"],
+      ["Нормализация", "sorted(left)", "буквы в одном порядке"],
+      ["Сравнение", "sorted(right)", "сверяем состав"],
+      ["Результат", "result", "True или False"],
+    ],
+    search: [
+      ["Вход", "numbers", "список для проверки"],
+      ["Проверка", "target in numbers", "ищем совпадение"],
+      ["Результат", "result", "готово к проверке"],
+    ],
+  }[level.id];
+
+  return states.map((_, index) => {
+    let value = index === states.length - 1 ? result : index === 0 ? level.input : "…";
     if (level.id === "reverse" && index === 1) value = ["syntax", "trace", "paradox", "compiler"];
     if (level.id === "anagram" && index > 0) value = index < 3 ? ["e", "i", "l", "n", "s", "t"] : true;
     if (level.id === "search" && index === 1) value = "True";
-    return { label, value };
+    const [label, code, helper] = copy[index] || ["Шаг", "…", "промежуточное состояние"];
+    if (label === "Результат") value = result;
+    return { label, code, helper, value };
   });
 }
 
@@ -102,13 +129,9 @@ function InputStage({ level }) {
       <span className="data-bracket">[</span>
       <div className="data-items">
         {level.input.map((value, index) => (
-          <span className="data-token" data-token={index} key={`${value}-${index}`}>
-            {String(value)}
-          </span>
-        ))}
-        {level.input.slice(0, -1).map((_, index) => (
-          <span className="data-arrow" aria-hidden="true" key={`arrow-${index}`}>
-            ·
+          <span className="data-item" key={`${value}-${index}`}>
+            <span className="data-token" data-token={index}>{String(value)}</span>
+            {index < level.input.length - 1 && <span className="data-arrow" aria-hidden="true">·</span>}
           </span>
         ))}
       </div>
@@ -139,6 +162,8 @@ function TraceCanvas({ trace, traceIndex }) {
           <div className={`trace-state ${index === visible.length - 1 ? "active" : ""}`}>
             <small>STEP {String(index + 1).padStart(2, "0")}</small>
             <strong>{item.label}</strong>
+            <code>{item.code}</code>
+            <em>{item.helper}</em>
             <span>{formatValue(item.value)}</span>
           </div>
           {index < visible.length - 1 && <span className="flow-arrow">→</span>}
@@ -253,7 +278,7 @@ function App() {
     setSuccess(passed);
     setTrace(buildTrace(level, nextResult, fallback));
     setTraceIndex(0);
-    setTraceStatus(passed ? "исполнение завершено · проверка пройдена" : "исполнение завершено · результат не совпал");
+    setTraceStatus(passed ? "Решение принято · ответ совпал" : "Нужно поправить код · ответ не совпал");
     setTraceTime(`${elapsed} ms`);
 
     if (passed) {
@@ -289,7 +314,7 @@ function App() {
   };
 
   const resetLevel = () => selectLevel(levelIndex);
-  const progress = `${Math.max(1, completed.size + 1)} / ${levels.length}`;
+  const progress = `${completed.size} / ${levels.length}`;
   const attemptsValue = String(attempts[levelIndex] || 0).padStart(2, "0");
   const bestValue = best[levelIndex] ? `${best[levelIndex]}` : "--";
 
@@ -310,24 +335,45 @@ function App() {
           <nav id="level-list" aria-label="Выбор уровня">
             {levels.map((item, index) => <button className={`level-button ${index === levelIndex ? "active" : ""} ${completed.has(index) ? "completed" : ""}`} key={item.id} onClick={() => selectLevel(index)}><span className="level-number">{item.index}</span><span><strong>{item.title}</strong><small>{item.short}</small></span></button>)}
           </nav>
-          <div className="rail-footer"><span className="signal-dot"></span><span>Прогресс<br /><b>{progress}</b></span></div>
+          <div className="rail-footer"><span className="signal-dot"></span><span>Пройдено<br /><b>{progress}</b> уровней</span></div>
         </aside>
 
         <section className="main-column">
-          <section className="level-intro"><div><div className="kicker"><span>{level.index}</span> / СИНТАКСИЧЕСКИЙ ПРОТОКОЛ</div><h1>{level.title}</h1><p>{level.description}</p></div><div className="level-meta"><span className="meta-label">ЦЕЛЬ</span><strong>{level.goal}</strong><span className="meta-label">ОГРАНИЧЕНИЕ</span><strong>{level.constraint}</strong></div></section>
-          <section className="control-row"><div className="mode-switch" role="tablist" aria-label="Режим игры"><button className={`mode-button ${mode === "solve" ? "active" : ""}`} onClick={() => setMode("solve")} role="tab" aria-selected={mode === "solve"}>РЕШЕНИЕ</button><button className={`mode-button ${mode === "golf" ? "active" : ""}`} onClick={() => setMode("golf")} role="tab" aria-selected={mode === "golf"}>ГОЛЬФ <span>⌘</span></button></div><div className="control-actions"><button className="text-button" onClick={() => showToast(level.hint)}><span className="button-icon">✦</span> Подсказка</button><button className="text-button" onClick={resetLevel}><span className="button-icon">↺</span> Сбросить</button><button className="run-button" onClick={runCode} disabled={isRunning}><span className="play-icon">{isRunning ? "◌" : "▶"}</span> {isRunning ? "Исполнение…" : "Запустить"} <kbd>Ctrl ↵</kbd></button></div></section>
-
-          <section className="lab-grid">
-            <article className="editor-panel panel"><div className="panel-header"><div className="panel-title"><span className="panel-index">01</span><span>ТВОЙ КОД</span></div><span className="file-badge">solution.py</span></div><div className="editor-wrap"><div className="line-numbers" aria-hidden="true">{lineNumbers.map((line) => <div key={line}>{line}</div>)}</div><textarea ref={editorRef} value={code} onChange={(event) => setCode(event.target.value)} onKeyDown={handleEditorKeyDown} spellCheck="false" aria-label="Редактор Python" /></div><div className="editor-footer"><span><i className="tiny-dot"></i> Python 3.11</span><span>{code.length} символов</span></div></article>
-            <article className="input-panel panel"><div className="panel-header"><div className="panel-title"><span className="panel-index">02</span><span>ВХОДНЫЕ ДАННЫЕ</span></div><span className="live-label">LIVE INPUT</span></div><div className="input-stage"><InputStage level={level} /></div><div className="input-caption"><span>{level.inputType}</span><span>immutable fixture</span></div></article>
+          <section className="level-intro">
+            <div className="intro-copy">
+              <div className="kicker"><span>МИССИЯ {level.index}</span> / ЛАБОРАТОРИЯ PYTHON</div>
+              <h1>{level.title}</h1>
+              <p className="mission-line">{level.mission}</p>
+              <p>{level.description}</p>
+            </div>
+            <div className="level-meta">
+              <span className="meta-label">ЧТО НУЖНО СДЕЛАТЬ</span>
+              <strong>{level.goal}</strong>
+              <span className="meta-label">ЛИМИТ</span>
+              <strong>{level.constraint}</strong>
+            </div>
           </section>
 
-          <section className="trace-panel panel"><div className="panel-header trace-header"><div className="panel-title"><span className="panel-index">03</span><span>ВИЗУАЛЬНЫЙ ТРЕЙС</span></div><div className="trace-tools"><span>{trace.length ? `${Math.min(traceIndex + 1, trace.length)} / ${trace.length} шагов` : "Готов к запуску"}</span><button className="square-button" onClick={stepTrace} title="Следующий шаг" aria-label="Следующий шаг">→</button></div></div><div className="trace-canvas"><TraceCanvas trace={trace} traceIndex={traceIndex} /></div><div className="trace-footer"><span>{traceStatus}</span><span>{traceTime}</span></div></section>
+          <section className="how-to-play" aria-label="Как пройти уровень">
+            <div className="how-to-title"><span className="spark">✦</span><strong>Как пройти</strong><small>{level.levelHint}</small></div>
+            <div className="how-step"><span>01</span><strong>Посмотри</strong><small>на входные данные</small></div>
+            <div className="how-step"><span>02</span><strong>Напиши</strong><small>решение в result</small></div>
+            <div className="how-step"><span>03</span><strong>Проверь</strong><small>ответ кнопкой ниже</small></div>
+          </section>
 
-          <section className="bottom-grid"><article className="result-panel panel"><div className="panel-header"><div className="panel-title"><span className="panel-index">04</span><span>РЕЗУЛЬТАТ</span></div><span className={`result-badge ${hasResult ? (success ? "success" : "error") : ""}`}>{hasResult ? (success ? "PASSED" : "CHECK") : "PENDING"}</span></div><div className="result-content">{hasResult ? <><strong>{formatValue(result)}</strong><br /><span className="result-placeholder">ожидалось {formatValue(expected)}</span></> : <span className="result-placeholder">Здесь появится значение <b>result</b></span>}</div></article><article className="insight-panel panel"><div className="panel-header"><div className="panel-title"><span className="panel-index">05</span><span>ИНСАЙТ</span></div><span className="spark">✳</span></div><div className="insight-content">{hasResult && !success ? "Проверь значение result. Код выполнился, но ответ пока не проходит проверку." : level.insight}</div></article></section>
+          <section className="control-row"><div className="mode-switch" role="tablist" aria-label="Режим игры"><button className={`mode-button ${mode === "solve" ? "active" : ""}`} onClick={() => setMode("solve")} role="tab" aria-selected={mode === "solve"}>ОБУЧЕНИЕ</button><button className={`mode-button ${mode === "golf" ? "active" : ""}`} onClick={() => setMode("golf")} role="tab" aria-selected={mode === "golf"}>ГОЛЬФ <span>⌘</span></button></div><div className="control-actions"><button className="text-button" onClick={() => showToast(level.hint)}><span className="button-icon">✦</span> Подсказка</button><button className="text-button" onClick={resetLevel}><span className="button-icon">↺</span> Сбросить</button><button className="run-button" onClick={runCode} disabled={isRunning}><span className="play-icon">{isRunning ? "◌" : "▶"}</span> {isRunning ? "Проверяю…" : "Проверить решение"} <kbd>Ctrl ↵</kbd></button></div></section>
+
+          <section className="lab-grid">
+            <article className="editor-panel panel"><div className="panel-header"><div className="panel-title"><span className="panel-index">01</span><span>ТВОЁ РЕШЕНИЕ</span></div><span className="file-badge">solution.py</span></div><div className="editor-tip"><span className="tip-icon">⌘</span><span>Измени код так, чтобы переменная <code>result</code> вернула правильный ответ.</span></div><div className="editor-wrap"><div className="line-numbers" aria-hidden="true">{lineNumbers.map((line) => <div key={line}>{line}</div>)}</div><textarea ref={editorRef} value={code} onChange={(event) => setCode(event.target.value)} onKeyDown={handleEditorKeyDown} spellCheck="false" aria-label="Редактор Python" /></div><div className="editor-footer"><span><i className="tiny-dot"></i> Python 3.11</span><span>{code.length} символов</span></div></article>
+            <article className="input-panel panel"><div className="panel-header"><div className="panel-title"><span className="panel-index">02</span><span>ВХОДНЫЕ ДАННЫЕ</span></div><span className="live-label">СТАРТ</span></div><div className="input-stage"><InputStage level={level} /></div><div className="input-caption"><span>{level.inputType}</span><span>данные уровня</span></div></article>
+          </section>
+
+          <section className="trace-panel panel"><div className="panel-header trace-header"><div className="panel-title"><span className="panel-index">03</span><span>КАК ИЗМЕНИЛИСЬ ДАННЫЕ</span></div><div className="trace-tools"><span>{trace.length ? `${Math.min(traceIndex + 1, trace.length)} / ${trace.length} шагов` : "Появится после проверки"}</span><button className="square-button" onClick={stepTrace} title="Показать следующий шаг" aria-label="Показать следующий шаг">→</button></div></div><div className="trace-canvas"><TraceCanvas trace={trace} traceIndex={traceIndex} /></div><div className="trace-footer"><span>{traceStatus}</span><span>{traceTime}</span></div></section>
+
+          <section className="bottom-grid"><article className={`result-panel panel ${hasResult ? (success ? "result-success" : "result-error") : ""}`}><div className="panel-header"><div className="panel-title"><span className="panel-index">04</span><span>ПРОВЕРКА ОТВЕТА</span></div><span className={`result-badge ${hasResult ? (success ? "success" : "error") : ""}`}>{hasResult ? (success ? "ГОТОВО" : "ЕЩЁ РАЗ") : "ЖДЁМ"}</span></div><div className="result-content">{hasResult ? <><strong>{success ? "Отлично, решение принято" : "Почти. Ответ пока не тот"}</strong><br /><span className="result-placeholder">получено {formatValue(result)} · нужно {formatValue(expected)}</span></> : <span className="result-placeholder">Сначала нажми <b>«Проверить решение»</b></span>}</div></article><article className="insight-panel panel"><div className="panel-header"><div className="panel-title"><span className="panel-index">05</span><span>ПОДСКАЗКА К УРОВНЮ</span></div><span className="spark">✳</span></div><div className="insight-content">{hasResult && !success ? "Проверь значение result. Код выполнился, но ответ пока не проходит проверку." : level.insight}</div></article></section>
         </section>
 
-        <aside className="stats-column"><div className="stats-heading"><span>СИСТЕМНЫЙ МОНИТОР</span><span className="pulse"></span></div><div className="stat-card"><span>ПОПЫТКИ</span><strong>{attemptsValue}</strong><small>на этом уровне</small></div><div className="stat-card"><span>ЛУЧШЕЕ ВРЕМЯ</span><strong>{bestValue}</strong><small>миллисекунд</small></div><div className="stat-card"><span>СИМВОЛЫ</span><strong>{golfScore}</strong><small>{mode === "golf" ? "цель: минимальный код" : "режим решения"}</small></div><div className="streak-card"><span className="streak-icon">⌁</span><div><strong>{String(completed.size).padStart(2, "0")}</strong><small>серия решений</small></div></div><div className="quote-card"><span className="quote-mark">“</span><p>Хорошая программа — это мысль, которую можно запустить.</p><span className="quote-author">— неизвестный компилятор</span></div></aside>
+        <aside className="stats-column"><div className="stats-heading"><span>ТВОЙ ПРОГРЕСС</span><span className="pulse"></span></div><div className="progress-card"><div className="progress-card-top"><span>УРОВНИ</span><strong>{progress}</strong></div><div className="progress-bar"><span style={{ width: `${(completed.size / levels.length) * 100}%` }} /></div><small>Каждый уровень — один новый приём Python</small></div><div className="stat-card"><span>ПОПЫТКИ</span><strong>{attemptsValue}</strong><small>на этом уровне</small></div><div className="stat-card"><span>ЛУЧШЕЕ ВРЕМЯ</span><strong>{bestValue}</strong><small>миллисекунд</small></div><div className="stat-card"><span>СИМВОЛЫ</span><strong>{golfScore}</strong><small>{mode === "golf" ? "цель: минимальный код" : "включи режим «Гольф»"}</small></div><div className="quote-card"><span className="quote-mark">“</span><p>Сначала пойми данные. Потом напиши код.</p><span className="quote-author">— правило лаборатории</span></div></aside>
       </main>
 
       <dialog ref={dialogRef} onCancel={() => setHelpOpen(false)}><button className="dialog-close" onClick={() => setHelpOpen(false)} aria-label="Закрыть">×</button><span className="kicker">О ПРОЕКТЕ</span><h2>Парадокс компилятора</h2><p>Текстовая головоломка, где настоящий Python превращается в понятный визуальный след. Пиши код, запускай его и наблюдай за изменениями состояния.</p><div className="dialog-note"><span>TIP</span> Используй Ctrl + Enter, чтобы запускать решение быстрее.</div></dialog>
