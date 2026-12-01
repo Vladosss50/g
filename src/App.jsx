@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
+// Каждый уровень описывает учебную цель, стартовый код и действия работника на сцене.
 const levels = [
   {
     id: "reverse",
@@ -17,6 +18,7 @@ const levels = [
     hint: "Срез с шагом -1 читает последовательность справа налево.",
     insight: "Срез не меняет исходный список. Он создаёт новое состояние, которое можно сравнить с expected.",
     actions: ["Работник считывает входной список", "Разворачивает элементы справа налево", "Передаёт новый список на проверку"],
+    expected: ["syntax", "trace", "paradox", "compiler"],
     run: () => ({ result: ["syntax", "trace", "paradox", "compiler"], states: ["items", "items[::-1]", "result"] }),
   },
   {
@@ -35,6 +37,7 @@ const levels = [
     hint: "Если отсортировать буквы обеих строк, у анаграмм получится одинаковый список.",
     insight: "Мы превратили вопрос о порядке букв в сравнение двух нормализованных состояний.",
     actions: ["Работники получают две строки", "Сортируют буквы в одинаковый порядок", "Сверяют две последовательности", "Передают логический ответ"],
+    expected: true,
     run: () => ({ result: true, states: ["left / right", "sorted(left)", "sorted(right)", "result"] }),
   },
   {
@@ -53,7 +56,128 @@ const levels = [
     hint: "Оператор in уже умеет проверять присутствие элемента в списке.",
     insight: "Читаемость тоже оптимизация: одна понятная операция обычно лучше ручного цикла.",
     actions: ["Работник сканирует список чисел", "Находит совпадение с target", "Отправляет True в выходной шлюз"],
+    expected: true,
     run: () => ({ result: true, states: ["numbers", "target in numbers", "result"] }),
+  },
+  {
+    id: "sum",
+    index: "04",
+    title: "Сумма сигналов",
+    short: "Accumulator bay",
+    mission: "Собери все числовые сигналы в одно значение.",
+    levelHint: "Функция sum умеет сложить элементы списка за один вызов.",
+    description: "Вычисли общий заряд сигнальной панели и передай число в result.",
+    goal: "result == 19",
+    constraint: "2 строки · Python",
+    inputType: "list[int]",
+    input: [6, 2, 7, 4],
+    starter: 'signals = [6, 2, 7, 4]\n\n# Напиши решение ниже\nresult = sum(signals)',
+    hint: "sum(signals) возвращает сумму всех чисел в списке.",
+    insight: "Готовые функции Python превращают повторяющийся цикл в ясную операцию.",
+    actions: ["Работник собирает сигналы с панели", "Складывает ячейки в аккумуляторе", "Отправляет число в выходной шлюз"],
+    traceCopy: [["Вход", "signals", "четыре сигнала"], ["Суммирование", "sum(signals)", "складываем значения"], ["Результат", "result", "итоговый заряд"]],
+    expected: 19,
+    run: () => ({ result: 19, states: ["signals", "sum(signals)", "result"] }),
+  },
+  {
+    id: "filter",
+    index: "05",
+    title: "Фильтр чётных",
+    short: "Filter room",
+    mission: "Оставь только чётные числа из потока.",
+    levelHint: "Проверка n % 2 == 0 оставляет числа, которые делятся на два без остатка.",
+    description: "Настрой фильтр: на выходе должны остаться только чётные сигналы.",
+    goal: "result == [8, 6, 4]",
+    constraint: "3 строки · Python",
+    inputType: "list[int]",
+    input: [3, 8, 1, 6, 4],
+    starter: 'numbers = [3, 8, 1, 6, 4]\n\n# Напиши решение ниже\nresult = [n for n in numbers if n % 2 == 0]',
+    hint: "List comprehension может вернуть только элементы, прошедшие условие.",
+    insight: "Фильтр не меняет входной список: он создаёт новую, более точную выборку.",
+    actions: ["Работник принимает поток чисел", "Пропускает только чётные значения", "Собирает чистый список"],
+    traceCopy: [["Вход", "numbers", "смешанный поток"], ["Фильтр", "n % 2 == 0", "проверяем каждое число"], ["Результат", "result", "только чётные"]],
+    expected: [8, 6, 4],
+    run: () => ({ result: [8, 6, 4], states: ["numbers", "n % 2 == 0", "result"] }),
+  },
+  {
+    id: "unique",
+    index: "06",
+    title: "Чистый архив",
+    short: "Archive cleanup",
+    mission: "Удали повторы, сохранив порядок кодов.",
+    levelHint: "dict сохраняет порядок добавления ключей, а fromkeys убирает дубликаты.",
+    description: "Архив получил повторные пропуска. Оставь по одному экземпляру каждого кода.",
+    goal: "result == unique codes",
+    constraint: "3 строки · Python",
+    inputType: "list[str]",
+    input: ["A-12", "B-07", "A-12", "C-03", "B-07"],
+    starter: 'codes = ["A-12", "B-07", "A-12", "C-03", "B-07"]\n\n# Напиши решение ниже\nresult = list(dict.fromkeys(codes))',
+    hint: "list(dict.fromkeys(codes)) оставляет первое появление каждого кода.",
+    insight: "Уникальность и порядок можно получить одной композицией стандартных типов Python.",
+    actions: ["Работник сканирует архивные коды", "Отбрасывает повторные пропуска", "Собирает чистый архив"],
+    traceCopy: [["Вход", "codes", "повторяющиеся коды"], ["Очистка", "dict.fromkeys(codes)", "оставляем первое появление"], ["Результат", "result", "архив без дублей"]],
+    expected: ["A-12", "B-07", "C-03"],
+    run: () => ({ result: ["A-12", "B-07", "C-03"], states: ["codes", "dict.fromkeys(codes)", "result"] }),
+  },
+  {
+    id: "peak",
+    index: "07",
+    title: "Пик сигнала",
+    short: "Peak detector",
+    mission: "Найди самое сильное значение в потоке.",
+    levelHint: "max(values) возвращает наибольший элемент списка.",
+    description: "Определи, какой сигнал поднялся выше остальных, и отправь его номер.",
+    goal: "result == 18",
+    constraint: "2 строки · Python",
+    inputType: "list[int]",
+    input: [12, 4, 18, 9],
+    starter: 'values = [12, 4, 18, 9]\n\n# Напиши решение ниже\nresult = max(values)',
+    hint: "Используй max, чтобы не писать ручное сравнение элементов.",
+    insight: "Название операции сразу объясняет намерение: читателю не нужно разбирать цикл.",
+    actions: ["Работник подключает датчики", "Сравнивает высоту сигналов", "Фиксирует самый высокий пик"],
+    traceCopy: [["Вход", "values", "четыре сигнала"], ["Сканирование", "max(values)", "ищем максимум"], ["Результат", "result", "пиковое значение"]],
+    expected: 18,
+    run: () => ({ result: 18, states: ["values", "max(values)", "result"] }),
+  },
+  {
+    id: "counter",
+    index: "08",
+    title: "Счётчик слов",
+    short: "Counter desk",
+    mission: "Посчитай, сколько раз встречается нужное слово.",
+    levelHint: "Метод count возвращает число совпадений в списке.",
+    description: "Оператору нужен быстрый отчёт: сколько красных сигналов пришло за смену.",
+    goal: "result == 3",
+    constraint: "2 строки · Python",
+    inputType: "list[str]",
+    input: ["red", "blue", "red", "green", "blue", "red"],
+    starter: 'words = ["red", "blue", "red", "green", "blue", "red"]\n\n# Напиши решение ниже\nresult = words.count("red")',
+    hint: "words.count(\"red\") посчитает только точные совпадения.",
+    insight: "Метод списка выражает задачу напрямую и не требует отдельного счётчика.",
+    actions: ["Работник читает журнал сигналов", "Отмечает каждое слово red", "Показывает итоговый счётчик"],
+    traceCopy: [["Вход", "words", "журнал сигналов"], ["Подсчёт", "words.count(\"red\")", "ищем совпадения"], ["Результат", "result", "три сигнала"]],
+    expected: 3,
+    run: () => ({ result: 3, states: ["words", "words.count(\"red\")", "result"] }),
+  },
+  {
+    id: "sort",
+    index: "09",
+    title: "Алфавитный шлюз",
+    short: "Sorting gate",
+    mission: "Выстрой имена в алфавитном порядке.",
+    levelHint: "sorted(names) создаёт новый список и не ломает исходный.",
+    description: "Подготовь список участников к выдаче пропусков: от A до Z.",
+    goal: "result == sorted names",
+    constraint: "2 строки · Python",
+    inputType: "list[str]",
+    input: ["Ada", "Linus", "Grace"],
+    starter: 'names = ["Ada", "Linus", "Grace"]\n\n# Напиши решение ниже\nresult = sorted(names)',
+    hint: "sorted сравнивает строки по алфавиту и возвращает новый список.",
+    insight: "Отдельный результат безопаснее сортировки на месте, когда входные данные должны остаться неизменными.",
+    actions: ["Работник принимает список имён", "Сортирует карточки по алфавиту", "Выдаёт готовую очередь"],
+    traceCopy: [["Вход", "names", "исходная очередь"], ["Сортировка", "sorted(names)", "A → Z"], ["Результат", "result", "очередь готова"]],
+    expected: ["Ada", "Grace", "Linus"],
+    run: () => ({ result: ["Ada", "Grace", "Linus"], states: ["names", "sorted(names)", "result"] }),
   },
 ];
 
@@ -78,7 +202,8 @@ function normalizePythonValue(raw) {
 
 function buildTrace(level, result, fallback) {
   const states = fallback.states || ["input", "transform", "result"];
-  const copy = {
+  // Для сложных уровней подписи трейсинга задаются рядом с их учебной задачей.
+  const defaultCopy = {
     reverse: [
       ["Вход", "items", "исходная последовательность"],
       ["Преобразование", "items[::-1]", "читаем справа налево"],
@@ -96,6 +221,7 @@ function buildTrace(level, result, fallback) {
       ["Результат", "result", "готово к проверке"],
     ],
   }[level.id];
+  const copy = level.traceCopy || defaultCopy || states.map((name, index) => [index === 0 ? "Вход" : index === states.length - 1 ? "Результат" : "Преобразование", name, "промежуточное состояние"]);
 
   return states.map((_, index) => {
     let value = index === states.length - 1 ? result : index === 0 ? level.input : "…";
@@ -109,7 +235,7 @@ function buildTrace(level, result, fallback) {
 }
 
 function expectedFor(level) {
-  return level.id === "reverse" ? level.input.slice().reverse() : true;
+  return level.expected;
 }
 
 function useToast() {
@@ -179,7 +305,7 @@ function TraceCanvas({ trace, traceIndex }) {
 function ExecutionStage({ level, trace, traceIndex, isPlaying, hasResult, success }) {
   const step = Math.min(traceIndex, Math.max(0, trace.length - 1));
   const action = level.actions?.[step] || "Сцена готова к запуску";
-  const tokens = level.input.slice(0, 5);
+  const tokens = level.input.slice(0, 6);
 
   return (
     <div className={`execution-stage stage-${level.id} stage-step-${step} ${isPlaying ? "is-playing" : ""} ${hasResult ? (success ? "is-success" : "is-check") : ""}`}>
@@ -193,7 +319,7 @@ function ExecutionStage({ level, trace, traceIndex, isPlaying, hasResult, succes
         <div className="stage-label stage-label-input">INPUT</div>
         <div className="stage-label stage-label-output">OUTPUT</div>
         <div className="stage-shelf">
-          {tokens.map((token, index) => <span className={`stage-token token-${index}`} key={`${token}-${index}`}>{String(token)}</span>)}
+          {tokens.map((token, index) => <span className={`stage-token token-${index}`} style={{ "--token-index": index }} key={`${token}-${index}`}>{String(token)}</span>)}
         </div>
         <div className="stage-conveyor"><span></span><span></span><span></span><span></span></div>
         <div className="stage-output-box"><span className="output-arrow">↓</span><small>RESULT</small><strong>{hasResult ? (success ? "OK" : "CHECK") : "?"}</strong></div>
@@ -265,6 +391,7 @@ function App() {
   }, [helpOpen]);
 
   useEffect(() => {
+    // Автопроигрывание держит сцену и карточки трейса на одном шаге.
     if (!isPlaying || !trace.length) return undefined;
     if (traceIndex >= trace.length - 1) {
       setIsPlaying(false);
@@ -287,6 +414,7 @@ function App() {
     setIsPlaying(false);
   };
 
+  // Pyodide исполняет пользовательский код только в браузере; сервер получает лишь статические файлы.
   const getPythonResult = async (pythonCode) => {
     if (!window.loadPyodide) throw new Error("engine unavailable");
     const pyodide = pyodideRef.current || await (pyodidePromiseRef.current || window.loadPyodide({ indexURL: PYODIDE_URL }));
@@ -377,7 +505,7 @@ function App() {
 
       <main id="top" className="workspace">
         <aside className="level-rail">
-          <div className="rail-heading"><span>УРОВНИ</span><span className="rail-count">03</span></div>
+          <div className="rail-heading"><span>УРОВНИ</span><span className="rail-count">{String(levels.length).padStart(2, "0")}</span></div>
           <nav id="level-list" aria-label="Выбор уровня">
             {levels.map((item, index) => <button className={`level-button ${index === levelIndex ? "active" : ""} ${completed.has(index) ? "completed" : ""}`} key={item.id} onClick={() => selectLevel(index)}><span className="level-number">{item.index}</span><span><strong>{item.title}</strong><small>{item.short}</small></span></button>)}
           </nav>
@@ -410,7 +538,7 @@ function App() {
           <section className="control-row"><div className="mode-switch" role="tablist" aria-label="Режим игры"><button className={`mode-button ${mode === "solve" ? "active" : ""}`} onClick={() => setMode("solve")} role="tab" aria-selected={mode === "solve"}>ОБУЧЕНИЕ</button><button className={`mode-button ${mode === "golf" ? "active" : ""}`} onClick={() => setMode("golf")} role="tab" aria-selected={mode === "golf"}>ГОЛЬФ <span>⌘</span></button></div><div className="control-actions"><button className="text-button" onClick={() => showToast(level.hint)}><span className="button-icon">✦</span> Подсказка</button><button className="text-button" onClick={resetLevel}><span className="button-icon">↺</span> Сбросить</button><button className="run-button" onClick={runCode} disabled={isRunning}><span className="play-icon">{isRunning ? "◌" : "▶"}</span> {isRunning ? "Проверяю…" : "Проверить решение"} <kbd>Ctrl ↵</kbd></button></div></section>
 
           <section className="lab-grid">
-            <article className="editor-panel panel"><div className="panel-header"><div className="panel-title"><span className="panel-index">01</span><span>ТВОЁ РЕШЕНИЕ</span></div><span className="file-badge">solution.py</span></div><div className="editor-tip"><span className="tip-icon">⌘</span><span>Измени код так, чтобы переменная <code>result</code> вернула правильный ответ.</span></div><div className="editor-wrap"><div className="line-numbers" aria-hidden="true">{lineNumbers.map((line) => <div key={line}>{line}</div>)}</div><textarea ref={editorRef} value={code} onChange={(event) => setCode(event.target.value)} onKeyDown={handleEditorKeyDown} spellCheck="false" aria-label="Редактор Python" /></div><div className="editor-footer"><span><i className="tiny-dot"></i> Python 3.11</span><span>{code.length} символов</span></div></article>
+            <article className="editor-panel panel"><div className="panel-header"><div className="panel-title"><span className="panel-index">01</span><span>ТВОЁ РЕШЕНИЕ</span></div><span className="file-badge">solution.py</span></div><div className="editor-tip"><span className="tip-icon">⌘</span><span>Измени код так, чтобы переменная <code>result</code> вернула правильный ответ.</span></div><div className="editor-wrap"><div className="line-numbers" aria-hidden="true">{lineNumbers.map((line) => <div key={line}>{line}</div>)}</div><textarea id="code-editor" ref={editorRef} value={code} onChange={(event) => setCode(event.target.value)} onKeyDown={handleEditorKeyDown} spellCheck="false" aria-label="Редактор Python" /></div><div className="editor-footer"><span><i className="tiny-dot"></i> Python 3.11</span><span>{code.length} символов</span></div></article>
             <article className="input-panel panel"><div className="panel-header"><div className="panel-title"><span className="panel-index">02</span><span>ИСПОЛНЕНИЕ</span></div><span className="live-label">LIVE</span></div><ExecutionStage level={level} trace={trace} traceIndex={traceIndex} isPlaying={isPlaying} hasResult={hasResult} success={success} /><div className="input-caption"><span>{level.inputType}</span><span>человечки выполняют код</span></div></article>
           </section>
 
