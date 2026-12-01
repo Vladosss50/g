@@ -1,27 +1,42 @@
-# Dependencies and builds
+# Dependencies and generated output
 node_modules/
-build/
 dist/
+build/
 coverage/
 .cache/
+.parcel-cache/
 
-# Python and tooling
+# Local development
+.env
+.env.*
+!.env.example
+*.local
+*.log
+*.tmp
+*.temp
+
+# Editors and operating systems
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Python caches and virtual environments
 __pycache__/
 *.py[cod]
 .venv/
 venv/
-.env
-.env.*
-!.env.example
+env/
 
-# Editors and OS
-.vscode/
-.idea/
-.DS_Store
-Thumbs.db
-*.swp
+# Test and browser artifacts
+playwright-report/
+test-results/
+screenshots/
+*.trace.zip
 
-# Local previews and generated files
+# Local Codex scratch/output directories
 work/
 outputs/
-*.log
