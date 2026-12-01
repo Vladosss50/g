@@ -16,6 +16,7 @@ const levels = [
     starter: 'items = ["compiler", "paradox", "trace", "syntax"]\nexpected = ["syntax", "trace", "paradox", "compiler"]\n\n# Напиши решение ниже\nresult = items[::-1]',
     hint: "Срез с шагом -1 читает последовательность справа налево.",
     insight: "Срез не меняет исходный список. Он создаёт новое состояние, которое можно сравнить с expected.",
+    actions: ["Работник считывает входной список", "Разворачивает элементы справа налево", "Передаёт новый список на проверку"],
     run: () => ({ result: ["syntax", "trace", "paradox", "compiler"], states: ["items", "items[::-1]", "result"] }),
   },
   {
@@ -33,6 +34,7 @@ const levels = [
     starter: 'left = "listen"\nright = "silent"\n\n# Напиши решение ниже\nresult = sorted(left) == sorted(right)',
     hint: "Если отсортировать буквы обеих строк, у анаграмм получится одинаковый список.",
     insight: "Мы превратили вопрос о порядке букв в сравнение двух нормализованных состояний.",
+    actions: ["Работники получают две строки", "Сортируют буквы в одинаковый порядок", "Сверяют две последовательности", "Передают логический ответ"],
     run: () => ({ result: true, states: ["left / right", "sorted(left)", "sorted(right)", "result"] }),
   },
   {
@@ -50,6 +52,7 @@ const levels = [
     starter: 'numbers = [4, 1, 8, 3, 9, 2]\ntarget = 9\n\n# Напиши решение ниже\nresult = target in numbers',
     hint: "Оператор in уже умеет проверять присутствие элемента в списке.",
     insight: "Читаемость тоже оптимизация: одна понятная операция обычно лучше ручного цикла.",
+    actions: ["Работник сканирует список чисел", "Находит совпадение с target", "Отправляет True в выходной шлюз"],
     run: () => ({ result: true, states: ["numbers", "target in numbers", "result"] }),
   },
 ];
@@ -173,6 +176,36 @@ function TraceCanvas({ trace, traceIndex }) {
   );
 }
 
+function ExecutionStage({ level, trace, traceIndex, isPlaying, hasResult, success }) {
+  const step = Math.min(traceIndex, Math.max(0, trace.length - 1));
+  const action = level.actions?.[step] || "Сцена готова к запуску";
+  const tokens = level.input.slice(0, 5);
+
+  return (
+    <div className={`execution-stage stage-${level.id} stage-step-${step} ${isPlaying ? "is-playing" : ""} ${hasResult ? (success ? "is-success" : "is-check") : ""}`}>
+      <div className="stage-toolbar">
+        <div><span className="stage-live-dot"></span><strong>ЖИВАЯ СЦЕНА</strong></div>
+        <span>{trace.length ? `ШАГ ${String(step + 1).padStart(2, "0")} / ${trace.length}` : "ОЖИДАНИЕ"}</span>
+      </div>
+      <div className="stage-room" aria-label="Визуализация выполнения Python">
+        <div className="stage-grid"></div>
+        <div className="stage-window"><span></span><span></span><span></span></div>
+        <div className="stage-label stage-label-input">INPUT</div>
+        <div className="stage-label stage-label-output">OUTPUT</div>
+        <div className="stage-shelf">
+          {tokens.map((token, index) => <span className={`stage-token token-${index}`} key={`${token}-${index}`}>{String(token)}</span>)}
+        </div>
+        <div className="stage-conveyor"><span></span><span></span><span></span><span></span></div>
+        <div className="stage-output-box"><span className="output-arrow">↓</span><small>RESULT</small><strong>{hasResult ? (success ? "OK" : "CHECK") : "?"}</strong></div>
+        <div className="stage-worker" aria-hidden="true"><span className="worker-shadow"></span><span className="worker-head"><i></i><i></i></span><span className="worker-body"></span><span className="worker-leg worker-leg-left"></span><span className="worker-leg worker-leg-right"></span><span className="worker-arm worker-arm-left"></span><span className="worker-arm worker-arm-right"></span></div>
+        <div className="stage-signal"><span></span><b></b><i></i></div>
+        <div className="stage-code-chip"><span>PYTHON 3.11</span><strong>{trace.length ? trace[step]?.code : "ready()"}</strong></div>
+      </div>
+      <div className="stage-caption"><span>{action}</span><small>{hasResult ? (success ? "Ответ совпал с целью" : "Проверь результат") : "Запусти решение, чтобы начать"}</small></div>
+    </div>
+  );
+}
+
 function App() {
   const [levelIndex, setLevelIndex] = useState(0);
   const [mode, setMode] = useState("solve");
@@ -188,6 +221,7 @@ function App() {
   const [traceStatus, setTraceStatus] = useState("ожидание исполнения");
   const [traceTime, setTraceTime] = useState("-- ms");
   const [isRunning, setIsRunning] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [engineReady, setEngineReady] = useState(false);
   const [engineLabel, setEngineLabel] = useState("Python engine / loading");
@@ -230,6 +264,16 @@ function App() {
     if (!helpOpen && dialog.open) dialog.close();
   }, [helpOpen]);
 
+  useEffect(() => {
+    if (!isPlaying || !trace.length) return undefined;
+    if (traceIndex >= trace.length - 1) {
+      setIsPlaying(false);
+      return undefined;
+    }
+    const timer = setTimeout(() => setTraceIndex((current) => current + 1), 900);
+    return () => clearTimeout(timer);
+  }, [isPlaying, trace, traceIndex]);
+
   const selectLevel = (nextIndex) => {
     setLevelIndex(nextIndex);
     setCode(levels[nextIndex].starter);
@@ -240,6 +284,7 @@ function App() {
     setResult(null);
     setTraceStatus("ожидание исполнения");
     setTraceTime("-- ms");
+    setIsPlaying(false);
   };
 
   const getPythonResult = async (pythonCode) => {
@@ -280,6 +325,7 @@ function App() {
     setTraceIndex(0);
     setTraceStatus(passed ? "Решение принято · ответ совпал" : "Нужно поправить код · ответ не совпал");
     setTraceTime(`${elapsed} ms`);
+    setIsPlaying(true);
 
     if (passed) {
       setCompleted((current) => new Set(current).add(levelIndex));
@@ -309,7 +355,7 @@ function App() {
       showToast("Сначала запусти решение");
       return;
     }
-    if (traceIndex < trace.length - 1) setTraceIndex((current) => current + 1);
+    if (traceIndex < trace.length - 1) { setIsPlaying(false); setTraceIndex((current) => current + 1); }
     else showToast("Трейс уже завершён");
   };
 
@@ -365,7 +411,7 @@ function App() {
 
           <section className="lab-grid">
             <article className="editor-panel panel"><div className="panel-header"><div className="panel-title"><span className="panel-index">01</span><span>ТВОЁ РЕШЕНИЕ</span></div><span className="file-badge">solution.py</span></div><div className="editor-tip"><span className="tip-icon">⌘</span><span>Измени код так, чтобы переменная <code>result</code> вернула правильный ответ.</span></div><div className="editor-wrap"><div className="line-numbers" aria-hidden="true">{lineNumbers.map((line) => <div key={line}>{line}</div>)}</div><textarea ref={editorRef} value={code} onChange={(event) => setCode(event.target.value)} onKeyDown={handleEditorKeyDown} spellCheck="false" aria-label="Редактор Python" /></div><div className="editor-footer"><span><i className="tiny-dot"></i> Python 3.11</span><span>{code.length} символов</span></div></article>
-            <article className="input-panel panel"><div className="panel-header"><div className="panel-title"><span className="panel-index">02</span><span>ВХОДНЫЕ ДАННЫЕ</span></div><span className="live-label">СТАРТ</span></div><div className="input-stage"><InputStage level={level} /></div><div className="input-caption"><span>{level.inputType}</span><span>данные уровня</span></div></article>
+            <article className="input-panel panel"><div className="panel-header"><div className="panel-title"><span className="panel-index">02</span><span>ИСПОЛНЕНИЕ</span></div><span className="live-label">LIVE</span></div><ExecutionStage level={level} trace={trace} traceIndex={traceIndex} isPlaying={isPlaying} hasResult={hasResult} success={success} /><div className="input-caption"><span>{level.inputType}</span><span>человечки выполняют код</span></div></article>
           </section>
 
           <section className="trace-panel panel"><div className="panel-header trace-header"><div className="panel-title"><span className="panel-index">03</span><span>КАК ИЗМЕНИЛИСЬ ДАННЫЕ</span></div><div className="trace-tools"><span>{trace.length ? `${Math.min(traceIndex + 1, trace.length)} / ${trace.length} шагов` : "Появится после проверки"}</span><button className="square-button" onClick={stepTrace} title="Показать следующий шаг" aria-label="Показать следующий шаг">→</button></div></div><div className="trace-canvas"><TraceCanvas trace={trace} traceIndex={traceIndex} /></div><div className="trace-footer"><span>{traceStatus}</span><span>{traceTime}</span></div></section>
