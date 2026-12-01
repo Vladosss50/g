@@ -1,0 +1,27 @@
+# Dependencies and builds
+node_modules/
+build/
+dist/
+coverage/
+.cache/
+
+# Python and tooling
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+
+# Local previews and generated files
+work/
+outputs/
+*.log
