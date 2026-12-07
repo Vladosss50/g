@@ -279,6 +279,59 @@ const routeLevels = [
 }));
 levels.push(...routeLevels);
 
+// Новые миссии экспедиции: карта открывает их по одной, а каждую цель игрок решает своим Python-кодом.
+const additionalExpeditionLevels = [
+  {
+    id: "route-bridge", title: "Сломанный мост", short: "Expedition / bridge", mission: "Перейди мост и забери голубой кристалл.",
+    description: "Мост открывается только после поворота у старой башни. Герой должен пройти коридор и не свернуть в лавовую шахту.",
+    levelHint: "Собери маршрут из шагов и одного поворота.", goal: "перейди мост", constraint: "5 команд · Python", commands: ["forward", "forward", "right", "forward", "forward"],
+    hints: ["forward()", "right()", "forward()\nforward()"], difficulty: "medium",
+  },
+  {
+    id: "route-gem", title: "Синий кристалл", short: "Expedition / crystal", mission: "Доберись до кристалла через боковой тоннель.",
+    description: "Кристалл спрятан за поворотом. Сначала пройди по нижнему коридору, затем вернись лицом к цели.",
+    levelHint: "Повороты меняют направление, но не двигают героя.", goal: "забери кристалл", constraint: "6 команд · Python", commands: ["forward", "right", "forward", "forward", "left", "forward"],
+    hints: ["right()", "left()", "forward()\nright()\nforward()"], difficulty: "medium",
+  },
+  {
+    id: "route-switch", title: "Рычаг ворот", short: "Expedition / switch", mission: "Обойди зал и активируй рычаг у ворот.",
+    description: "В зале есть два одинаковых коридора. Выбери верхний маршрут, чтобы выйти к рычагу.",
+    levelHint: "Используй back(), если герой оказался по другую сторону прохода.", goal: "активируй рычаг", constraint: "8 команд · Python", commands: ["forward", "left", "forward", "forward", "right", "back", "right", "forward"],
+    hints: ["back()", "right()", "forward()\nleft()\nforward()"], difficulty: "hard",
+  },
+  {
+    id: "route-guard", title: "Спящий страж", short: "Expedition / guard", mission: "Пройди мимо стража и не задень красный сектор.",
+    description: "Красный сектор блокирует прямую дорогу. Обойди его, сделай два поворота и выйди к двери.",
+    levelHint: "Команды выполняются строго сверху вниз, поэтому порядок важнее длины.", goal: "открой дверь", constraint: "9 команд · Python", commands: ["forward", "forward", "left", "forward", "right", "forward", "right", "forward", "left"],
+    hints: ["left()", "right()", "forward()\nforward()\nleft()"], difficulty: "hard",
+  },
+  {
+    id: "route-lab", title: "Лаборатория сигналов", short: "Expedition / lab", mission: "Собери три сигнала и вернись к терминалу.",
+    description: "Терминал принимает маршрут только после полного обхода лаборатории. Можно использовать цикл Python.",
+    levelHint: "Попробуй повторить одинаковую пару команд через for.", goal: "вернись к терминалу", constraint: "цикл · Python", commands: ["forward", "right", "forward", "right", "forward", "right", "forward", "right"],
+    hints: ["for _ in range(4):", "forward()", "right()"], difficulty: "hard",
+  },
+  {
+    id: "route-exit", title: "Последний шлюз", short: "Expedition / finale", mission: "Открой последний шлюз и выйди из подземелья.",
+    description: "Финальный коридор собрал все правила экспедиции: шаги, повороты, обход и возврат по следу.",
+    levelHint: "Разбей маршрут на маленькие блоки и проверяй сцену после каждого запуска.", goal: "выйди из подземелья", constraint: "12 команд · Python", commands: ["forward", "forward", "right", "forward", "left", "forward", "forward", "right", "back", "back", "left", "forward"],
+    hints: ["forward()", "back()", "left()\nforward()"], difficulty: "hard",
+  },
+].map((level) => ({
+  ...level,
+  execution: "movement", sceneType: "adventure", inputType: "карта · команды героя", expected: level.commands,
+  starter: "# Напиши команды для героя ниже\n# Подсказка показывает только фрагменты\n",
+  actions: ["Герой получает карту", "Выполняет твои команды", "Доходит до цели"],
+  insight: "Карта показывает тот же порядок действий, который написал игрок: каждый шаг меняет координаты героя.",
+  run: () => ({ result: level.commands, states: ["start", ...level.commands, "result"] }),
+}));
+
+const expeditionLevels = [...routeLevels, ...additionalExpeditionLevels].map((level, index) => ({
+  ...level,
+  index: String(index + 1).padStart(2, "0"),
+  mapPosition: [[12, 70], [25, 55], [40, 68], [55, 45], [68, 61], [78, 35], [88, 54], [70, 18], [52, 25], [35, 30], [20, 22], [91, 18]][index] || [50, 50],
+}));
+
 // Новая учебная программа: числа становятся персонажами, а результат виден как действие над ними.
 const numericBasicSpecs = [
   ["add", "Сложение агентов", "Сложи два числа: 1 + 1 = 2.", "a = 1\nb = 1", 2, "result = a + b", "На каждом входе работает числовой агент."],
@@ -339,13 +392,13 @@ function createNumericLevel([id, title, mission, initial, expected, solution, in
 
 const numericBasicLevels = numericBasicSpecs.map((spec, index) => createNumericLevel(spec, index + 1));
 const numericAdvancedLevels = numericAdvancedSpecs.map((spec, index) => createNumericLevel([...spec, undefined, "Рабочие выполняют самостоятельный числовой алгоритм."], index + BASIC_COUNT + 1, true));
-const displayedRouteLevels = routeLevels.map((level) => ({ ...level, index: String(numericBasicLevels.length + numericAdvancedLevels.length + routeLevels.indexOf(level) + 1).padStart(2, "0") }));
-levels.splice(0, levels.length, ...numericBasicLevels, ...numericAdvancedLevels, ...displayedRouteLevels);
+levels.splice(0, levels.length, ...expeditionLevels);
 const difficultyNames = { easy: "Лёгкий", medium: "Средний", hard: "Сложный" };
-const difficultyFor = (index) => levels[index].difficulty || (index < 3 ? "easy" : index < 6 ? "medium" : "hard");
-const ADVANCED_START = BASIC_COUNT;
-const ADVANCED_END = BASIC_COUNT + advancedTasks.length;
-const ROUTE_START = ADVANCED_END;
+const difficultyFor = (index) => levels[index].difficulty;
+const EXPEDITION_COUNT = expeditionLevels.length;
+const ADVANCED_START = 0;
+const ADVANCED_END = EXPEDITION_COUNT;
+const ROUTE_START = 0;
 
 const PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v0.26.2/full/";
 
@@ -773,6 +826,37 @@ function ExecutionStage({ level, trace, traceIndex, isPlaying, hasResult, succes
   );
 }
 
+function ExpeditionMap({ levels, completed, activeIndex, onSelectLevel }) {
+  const completedCount = levels.filter((_, index) => completed.has(index)).length;
+  return (
+    <section className="map-screen" aria-label="Карта кодовой экспедиции">
+      <div className="map-topline"><span>ПРОТОКОЛ ЭКСПЕДИЦИИ / 01</span><span>PYTHON WORLD</span></div>
+      <header className="map-header">
+        <div><p className="map-kicker">КАРТА ПОДЗЕМЕЛЬЯ</p><h1>Долина компилятора</h1><p>Выбирай узел, пиши Python и проводи героя через опасные сектора.</p></div>
+        <div className="map-progress"><span>ЭКСПЕДИЦИЯ</span><strong>{String(completedCount).padStart(2, "0")} / {String(levels.length).padStart(2, "0")}</strong><div><i style={{ width: `${(completedCount / levels.length) * 100}%` }} /></div></div>
+      </header>
+      <div className="map-canvas">
+        <div className="map-skyline skyline-left" aria-hidden="true"></div>
+        <div className="map-skyline skyline-right" aria-hidden="true"></div>
+        <div className="map-lava" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div className="map-crystal-cluster crystal-cluster-a" aria-hidden="true">◆ ◆</div>
+        <div className="map-crystal-cluster crystal-cluster-b" aria-hidden="true">◆ ◆ ◆</div>
+        <div className="map-ruin ruin-one" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div className="map-ruin ruin-two" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div className="map-path" aria-hidden="true"></div>
+        <div className="map-compass" aria-hidden="true"><span>N</span><b>◆</b><small>SECTOR 01</small></div>
+        {levels.map((item, index) => (
+          <button className={`map-level-node ${completed.has(index) ? "completed" : ""} ${activeIndex === index ? "active" : ""}`} style={{ "--map-x": `${item.mapPosition[0]}%`, "--map-y": `${item.mapPosition[1]}%` }} key={item.id} onClick={() => onSelectLevel(index)} aria-label={`Открыть уровень ${item.index}: ${item.title}`}>
+            <span className="node-pulse"></span><strong>{item.index}</strong><small>{item.title}</small>{completed.has(index) && <em>✓</em>}
+          </button>
+        ))}
+        <div className="map-character-marker" style={{ "--map-x": `${levels[activeIndex]?.mapPosition?.[0] || 12}%`, "--map-y": `${levels[activeIndex]?.mapPosition?.[1] || 70}%` }} aria-hidden="true"><span>◆</span></div>
+      </div>
+      <footer className="map-footer"><div><span className="status-dot"></span><strong>КАРТА АКТИВНА</strong><small>Нажми на узел, чтобы открыть задачу</small></div><div className="map-reward"><span>✦</span><strong>{completedCount === levels.length ? "ЗОЛОТОЙ ПРОПУСК ОТКРЫТ" : "НАГРАДА: ЗОЛОТОЙ ПРОПУСК"}</strong></div></footer>
+    </section>
+  );
+}
+
 function App() {
   const [levelIndex, setLevelIndex] = useState(0);
   const [mode, setMode] = useState("solve");
@@ -780,13 +864,14 @@ function App() {
   const [attempts, setAttempts] = useState({});
   const [best, setBest] = useState({});
   const [completed, setCompleted] = useState(() => {
-    try { const saved = JSON.parse(localStorage.getItem("compiler-paradox-completed-v2") || "[]"); return new Set(Array.isArray(saved) ? saved.filter((n) => Number.isInteger(n) && n >= 0 && n < levels.length) : []); } catch { return new Set(); }
+    try { const saved = JSON.parse(localStorage.getItem("compiler-paradox-expedition-v1") || "[]"); return new Set(Array.isArray(saved) ? saved.filter((n) => Number.isInteger(n) && n >= 0 && n < levels.length) : []); } catch { return new Set(); }
   });
-  const [campaign, setCampaign] = useState("basic");
+  const [campaign, setCampaign] = useState("expedition");
   const [difficulty, setDifficulty] = useState("all");
   const [rewardOpen, setRewardOpen] = useState(false);
   const [hintOpen, setHintOpen] = useState(false);
   const [hintIndex, setHintIndex] = useState(0);
+  const [mapOpen, setMapOpen] = useState(true);
   const [trace, setTrace] = useState([]);
   const [traceIndex, setTraceIndex] = useState(0);
   const [result, setResult] = useState(null);
@@ -810,13 +895,12 @@ function App() {
   const editorRef = useRef(null);
   const highlightRef = useRef(null);
   const level = levels[levelIndex];
-  const basicCompleted = Array.from({ length: BASIC_COUNT }, (_, index) => completed.has(index)).every(Boolean);
-  const campaignStart = campaign === "basic" ? 0 : campaign === "advanced" ? ADVANCED_START : ROUTE_START;
-  const campaignEnd = campaign === "basic" ? BASIC_COUNT : campaign === "advanced" ? ADVANCED_END : levels.length;
+  const campaignStart = 0;
+  const campaignEnd = levels.length;
   const campaignCompleted = Array.from({ length: campaignEnd - campaignStart }, (_, i) => completed.has(campaignStart + i)).filter(Boolean).length;
-  const campaignTitle = campaign === "basic" ? "ОСНОВЫ" : campaign === "advanced" ? "СЛОЖНЫЕ ЗАДАЧИ" : "КОДОВАЯ ЭКСПЕДИЦИЯ";
+  const campaignTitle = "ПОДЗЕМЕЛЬЕ КОДА";
 
-  useEffect(() => { try { localStorage.setItem("compiler-paradox-completed-v2", JSON.stringify([...completed])); } catch { /* Игра работает и без сохранения. */ } }, [completed]);
+  useEffect(() => { try { localStorage.setItem("compiler-paradox-expedition-v1", JSON.stringify([...completed])); } catch { /* Игра работает и без сохранения. */ } }, [completed]);
 
   const lineNumbers = useMemo(() => code.split("\n").map((_, index) => String(index + 1).padStart(2, "0")), [code]);
   const expected = expectedFor(level);
@@ -868,6 +952,7 @@ function App() {
 
   const selectLevel = (nextIndex) => {
     setLevelIndex(nextIndex);
+    setMapOpen(false);
     setCode(levels[nextIndex].starter);
     setTrace([]);
     setTraceIndex(0);
@@ -917,7 +1002,7 @@ function App() {
       executionTrace = execution.trace;
       backend = "python";
     } catch {
-      if (levelIndex < BASIC_COUNT && code.trim() === level.starter.trim()) nextResult = level.run().result;
+      if (level.execution !== "movement" && code.trim() === level.starter.trim()) nextResult = level.run().result;
       else {
         executionError = "Демо-режим: код не удалось выполнить";
         backend = "error";
@@ -1022,11 +1107,12 @@ function App() {
           <span className="brand-mark">&#123; &#125;</span>
           <span><b>ПАРАДОКС</b><small>КОМПИЛЯТОРА</small></span>
         </a>
-        <div className="topbar-center"><span className="eyebrow">Лаборатория 01</span><span className="slash">/</span><span>{level.title}</span></div>
-        <div className="top-actions"><span className="engine-pill"><i className={engineReady ? "ready" : ""}></i><span>{engineLabel}</span></span><button className="icon-button" onClick={() => setHelpOpen(true)} title="О проекте" aria-label="О проекте">?</button></div>
+        <div className="topbar-center"><span className="eyebrow">Подземелье 01</span><span className="slash">/</span><span>{mapOpen ? "Карта экспедиции" : level.title}</span></div>
+        <div className="top-actions"><span className="engine-pill"><i className={engineReady ? "ready" : ""}></i><span>{engineLabel}</span></span>{!mapOpen && <button className="map-toggle" onClick={() => setMapOpen(true)}>← Карта</button>}<button className="icon-button" onClick={() => setHelpOpen(true)} title="О проекте" aria-label="О проекте">?</button></div>
       </header>
 
-      <main id="top" className="workspace">
+      <main id="top">
+        {mapOpen ? <ExpeditionMap levels={levels} completed={completed} activeIndex={levelIndex} onSelectLevel={selectLevel} /> : <div className="workspace">
         <aside className="level-rail">
           <div className="rail-heading"><span>{campaignTitle}</span><span className="rail-count">{campaignEnd - campaignStart}</span></div>
           <nav id="level-list" aria-label="Выбор уровня">
@@ -1038,7 +1124,7 @@ function App() {
         <section className="main-column">
           <section className="level-intro">
             <div className="intro-copy">
-              <div className="kicker"><span>МИССИЯ {level.index}</span> / ЛАБОРАТОРИЯ PYTHON</div>
+              <div className="kicker"><span>МИССИЯ {level.index}</span> / КОДОВАЯ ЭКСПЕДИЦИЯ</div>
               <h1>{level.title}</h1>
               <p className="mission-line">{level.mission}</p>
               <p>{level.description}</p>
@@ -1054,39 +1140,38 @@ function App() {
           <section className="how-to-play" aria-label="Как пройти уровень">
             <div className="how-to-title"><span className="spark">✦</span><strong>Как пройти</strong><small>{level.levelHint}</small></div>
             <div className="how-step"><span>01</span><strong>Посмотри</strong><small>на входные данные</small></div>
-            <div className="how-step"><span>02</span><strong>Напиши</strong><small>решение в result</small></div>
-            <div className="how-step"><span>03</span><strong>Проверь</strong><small>ответ кнопкой ниже</small></div>
+            <div className="how-step"><span>02</span><strong>Напиши</strong><small>команды для героя</small></div>
+            <div className="how-step"><span>03</span><strong>Запусти</strong><small>и смотри на карту</small></div>
           </section>
 
           <div className="campaign-controls" aria-label="Управление уровнями">
-            <button aria-pressed={campaign === "basic"} onClick={() => { setCampaign("basic"); setDifficulty("all"); selectLevel(0); }}>Страница 1 · основы</button>
-            <button disabled={!basicCompleted} aria-pressed={campaign === "advanced"} onClick={() => { setCampaign("advanced"); setDifficulty("all"); selectLevel(BASIC_COUNT); setRewardOpen(false); }}>{basicCompleted ? "Страница 2 · сложные задачи →" : "🔒 Страница 2 · пройди 15 задач"}</button>
-            <button aria-pressed={campaign === "routes"} onClick={() => { setCampaign("routes"); setDifficulty("all"); selectLevel(ROUTE_START); setRewardOpen(false); }}>Страница 3 · кодовая экспедиция →</button>
+            <button onClick={() => setMapOpen(true)}>← Карта экспедиции</button>
             <span>СЛОЖНОСТЬ</span>
             {[['all', 'Все'], ['easy', 'Лёгкий'], ['medium', 'Средний'], ['hard', 'Сложный']].map(([value, label]) => <button key={value} className={difficulty === value ? 'selected' : ''} aria-pressed={difficulty === value} onClick={() => setDifficulty(value)}>{label}</button>)}
             <button onClick={() => selectLevel(campaignStart + (levelIndex - campaignStart + campaignEnd - campaignStart - 1) % (campaignEnd - campaignStart))}>← Назад</button>
             <button onClick={() => selectLevel(campaignStart + (levelIndex - campaignStart + 1) % (campaignEnd - campaignStart))}>Далее →</button>
             <button onClick={() => setRewardOpen(true)}>🏆 Награда</button>
           </div>
-          {rewardOpen && <div className="reward-card" role="status"><button className="reward-close" aria-label="Закрыть награду" onClick={() => setRewardOpen(false)}>×</button>{campaignCompleted === campaignEnd - campaignStart ? <><span>🏆 ✨ 🏆</span><h2>Мастер парадокса!</h2><p>Ты прошёл все задачи этой страницы и получил золотой пропуск.</p><strong>★ ЛЕГЕНДА КОМПИЛЯТОРА ★</strong>{campaign === "basic" && <p><button onClick={() => { setCampaign("advanced"); setDifficulty("all"); selectLevel(BASIC_COUNT); setRewardOpen(false); }}>Открыть 10 сложных задач →</button></p>}</> : <><span>🔒</span><h2>Секретная награда</h2><p>Пройди все задачи этой страницы. Прогресс: {progress}.</p></>}</div>}
+          {rewardOpen && <div className="reward-card" role="status"><button className="reward-close" aria-label="Закрыть награду" onClick={() => setRewardOpen(false)}>×</button>{campaignCompleted === campaignEnd - campaignStart ? <><span>🏆 ✨ 🏆</span><h2>Мастер подземелья!</h2><p>Ты прошёл всю карту и открыл золотой пропуск экспедиции.</p><strong>★ ЛЕГЕНДА КОМПИЛЯТОРА ★</strong></> : <><span>🔒</span><h2>Награда впереди</h2><p>Пройди все миссии карты. Прогресс: {progress}.</p></>}</div>}
 
           <section className="control-row"><div className="mode-switch" role="tablist" aria-label="Режим игры"><button className={`mode-button ${mode === "solve" ? "active" : ""}`} onClick={() => setMode("solve")} role="tab" aria-selected={mode === "solve"}>ОБУЧЕНИЕ</button><button className={`mode-button ${mode === "golf" ? "active" : ""}`} onClick={() => setMode("golf")} role="tab" aria-selected={mode === "golf"}>ГОЛЬФ <span>⌘</span></button></div><div className="control-actions"><button className="text-button" onClick={showNextHint}><span className="button-icon">✦</span> Подсказка <small>{hintIndex + 1}/{hintList.length}</small></button><button className="text-button" onClick={resetLevel}><span className="button-icon">↺</span> Сбросить</button><button className="run-button" onClick={runCode} disabled={isRunning}><span className="play-icon">{isRunning ? "◌" : "▶"}</span> {isRunning ? "Запускаю…" : level.execution === "movement" ? "Запустить героя" : "Проверить решение"} <kbd>Ctrl ↵</kbd></button></div></section>
           {hintOpen && <section className="hint-card" role="status"><div><span className="hint-label">ПОДСКАЗКА {String(hintIndex + 1).padStart(2, "0")} · БЕЗ ЛИМИТА</span><strong>{level.execution === "movement" ? "Фрагмент команды для героя" : "Фрагмент решения"}</strong></div><code>{hintList[hintIndex]}</code><button onClick={showNextHint}>Следующий фрагмент →</button></section>}
 
           <section className="lab-grid">
             <article className="editor-panel panel"><div className="panel-header"><div className="panel-title"><span className="panel-index">01</span><span>ТВОЙ КОД</span></div><span className="file-badge">solution.py</span></div><div className="editor-tip" role="status"><span className="tip-icon">⌘</span><span>{runtimeError && errorLine ? `Ошибка Python: проверь строку ${errorLine}.` : level.execution === "movement" ? "Напиши команды героя. Служебные функции появятся во время запуска." : resultLine ? `Ответ не совпал. Проверь присваивание result в строке ${resultLine}; причина может быть и в другом месте.` : hasResult && !success ? "Ответ не совпал. Проверь вычисления и переменную result." : <>Напиши решение сам. Нажми «Подсказка», если нужен фрагмент кода.</>}</span></div><div className="editor-wrap"><div className="line-numbers" aria-hidden="true">{lineNumbers.map((line, index) => <div className={`${activeLine === index + 1 ? "active-line-number" : ""} ${errorLine === index + 1 || resultLine === index + 1 ? "error-line-number" : ""}`} key={`${line}-${index}`}>{line}</div>)}</div><div className="code-editor-surface"><HighlightedCode code={code} activeLine={activeLine} errorLine={errorLine || resultLine} /><textarea id="code-editor" ref={editorRef} value={code} onChange={(event) => updateCode(event.target.value)} onScroll={handleEditorScroll} onKeyDown={handleEditorKeyDown} spellCheck="false" aria-label="Редактор Python" /></div></div><div className="editor-footer"><span><i className="tiny-dot"></i> Python 3.11 <b className="editor-mode-label">SYNTAX LIVE</b></span><span>{code.length} символов</span></div></article>
-            <article className="input-panel panel"><div className="panel-header"><div className="panel-title"><span className="panel-index">02</span><span>ИСПОЛНЕНИЕ</span></div><span className={`live-label ${runtimeError ? "error-label" : ""}`}>{runtimeError ? "ERROR" : "LIVE"}</span></div><ExecutionStage level={level} trace={trace} traceIndex={traceIndex} isPlaying={isPlaying} hasResult={hasResult} success={success} runtimeError={runtimeError} errorLine={errorLine} result={result} code={code} /><div className="input-caption"><span>{level.inputType}</span><span>{runtimeError ? "агенты остановились на ошибке" : level.sceneType === "number" ? "числовые агенты выполняют код" : "человечки выполняют код"}</span></div></article>
+            <article className="input-panel panel"><div className="panel-header"><div className="panel-title"><span className="panel-index">02</span><span>ИСПОЛНЕНИЕ</span></div><span className={`live-label ${runtimeError ? "error-label" : ""}`}>{runtimeError ? "ERROR" : "LIVE"}</span></div><ExecutionStage level={level} trace={trace} traceIndex={traceIndex} isPlaying={isPlaying} hasResult={hasResult} success={success} runtimeError={runtimeError} errorLine={errorLine} result={result} code={code} /><div className="input-caption"><span>{level.inputType}</span><span>{runtimeError ? "герой остановился на ошибке" : "герой выполняет твой код"}</span></div></article>
           </section>
 
           <section className="trace-panel panel"><div className="panel-header trace-header"><div className="panel-title"><span className="panel-index">03</span><span>КАК ИЗМЕНИЛИСЬ ДАННЫЕ</span></div><div className="trace-tools"><span>{trace.length ? `${Math.min(traceIndex + 1, trace.length)} / ${trace.length} шагов` : "Появится после проверки"}</span><button className="square-button" onClick={stepTrace} title="Показать следующий шаг" aria-label="Показать следующий шаг">→</button></div></div><div className="trace-canvas"><TraceCanvas trace={trace} traceIndex={traceIndex} /></div><div className="trace-footer"><span>{traceStatus}</span><span>{traceTime}</span></div></section>
 
-          <section className="bottom-grid"><article className={`result-panel panel ${hasResult ? (runtimeError ? "result-runtime-error" : success ? "result-success" : "result-error") : ""}`}><div className="panel-header"><div className="panel-title"><span className="panel-index">04</span><span>{runtimeError ? "РАЗБОР СБОЯ" : "ПРОВЕРКА ОТВЕТА"}</span></div><span className={`result-badge ${hasResult ? (runtimeError ? "runtime-error" : success ? "success" : "error") : ""}`}>{hasResult ? (runtimeError ? "ОШИБКА" : success ? "ГОТОВО" : "ЕЩЁ РАЗ") : "ЖДЁМ"}</span></div><div className="result-content">{runtimeError ? <><strong>Python остановился на строке {errorLine || "?"}</strong><br /><code className="error-message">{runtimeError}</code><span className="result-placeholder">Исправь отмеченную строку и запусти код снова.</span></> : hasResult ? <><strong>{success ? "Отлично, решение принято" : "Почти. Ответ пока не тот"}</strong><br /><span className="result-placeholder">получено {formatValue(result)} · нужно {formatValue(expected)}</span></> : <span className="result-placeholder">Сначала нажми <b>«Проверить решение»</b></span>}</div></article><article className="insight-panel panel"><div className="panel-header"><div className="panel-title"><span className="panel-index">05</span><span>{runtimeError ? "ЧТО СЛОМАЛОСЬ" : "ПОДСКАЗКА К УРОВНЮ"}</span></div><span className="spark">{runtimeError ? "!" : "✳"}</span></div><div className="insight-content">{runtimeError ? "Работник дошёл до проблемной строки, получил исключение и не отправил данные в выходной шлюз. Проверь скобки, имена переменных и типы значений." : hasResult && !success ? "Проверь значение result. Код выполнился, но ответ пока не проходит проверку." : level.insight}</div></article></section>
+          <section className="bottom-grid"><article className={`result-panel panel ${hasResult ? (runtimeError ? "result-runtime-error" : success ? "result-success" : "result-error") : ""}`}><div className="panel-header"><div className="panel-title"><span className="panel-index">04</span><span>{runtimeError ? "РАЗБОР СБОЯ" : "РЕЗУЛЬТАТ МИССИИ"}</span></div><span className={`result-badge ${hasResult ? (runtimeError ? "runtime-error" : success ? "success" : "error") : ""}`}>{hasResult ? (runtimeError ? "ОШИБКА" : success ? "ГОТОВО" : "ЕЩЁ РАЗ") : "ЖДЁМ"}</span></div><div className="result-content">{runtimeError ? <><strong>Python остановился на строке {errorLine || "?"}</strong><br /><code className="error-message">{runtimeError}</code><span className="result-placeholder">Исправь отмеченную строку и запусти героя снова.</span></> : hasResult ? <><strong>{success ? "Миссия завершена" : "Герой не дошёл до цели"}</strong><br /><span className="result-placeholder">маршрут {success ? "совпадает с картой" : "нужно изменить"}</span></> : <span className="result-placeholder">Напиши команды и нажми <b>«Запустить героя»</b></span>}</div></article><article className="insight-panel panel"><div className="panel-header"><div className="panel-title"><span className="panel-index">05</span><span>{runtimeError ? "ЧТО СЛОМАЛОСЬ" : "ПОДСКАЗКА К МИССИИ"}</span></div><span className="spark">{runtimeError ? "!" : "✳"}</span></div><div className="insight-content">{runtimeError ? "Герой дошёл до проблемной строки и остановился. Проверь имя команды, скобки и порядок действий." : hasResult && !success ? "Сцена выполнила программу, но конечная координата не совпала с целью карты." : level.insight}</div></article></section>
         </section>
 
         <aside className="stats-column"><div className="stats-heading"><span>ТВОЙ ПРОГРЕСС</span><span className="pulse"></span></div><div className="progress-card"><div className="progress-card-top"><span>УРОВНИ</span><strong>{progress}</strong></div><div className="progress-bar"><span style={{ width: `${(campaignCompleted / (campaignEnd - campaignStart)) * 100}%` }} /></div><small>Каждый уровень — один новый приём Python</small></div><div className="stat-card"><span>ПОПЫТКИ</span><strong>{attemptsValue}</strong><small>на этом уровне</small></div><div className="stat-card"><span>ЛУЧШЕЕ ВРЕМЯ</span><strong>{bestValue}</strong><small>миллисекунд</small></div><div className="stat-card"><span>СИМВОЛЫ</span><strong>{golfScore}</strong><small>{mode === "golf" ? "цель: минимальный код" : "включи режим «Гольф»"}</small></div><div className="quote-card"><span className="quote-mark">“</span><p>Сначала пойми данные. Потом напиши код.</p><span className="quote-author">— правило лаборатории</span></div></aside>
+        </div>}
       </main>
 
-      <dialog ref={dialogRef} onCancel={() => setHelpOpen(false)}><button className="dialog-close" onClick={() => setHelpOpen(false)} aria-label="Закрыть">×</button><span className="kicker">О ПРОЕКТЕ</span><h2>Парадокс компилятора</h2><p>Текстовая головоломка, где настоящий Python превращается в понятный визуальный след. Пиши код, запускай его и наблюдай за изменениями состояния.</p><div className="dialog-note"><span>TIP</span> Используй Ctrl + Enter, чтобы запускать решение быстрее.</div></dialog>
+      <dialog ref={dialogRef} onCancel={() => setHelpOpen(false)}><button className="dialog-close" onClick={() => setHelpOpen(false)} aria-label="Закрыть">×</button><span className="kicker">О ПРОЕКТЕ</span><h2>Парадокс компилятора</h2><p>Кодовая экспедиция, где настоящий Python управляет героем. Пиши команды, открывай узлы карты и наблюдай, как каждая строка превращается в действие.</p><div className="dialog-note"><span>TIP</span> Используй Ctrl + Enter, чтобы запускать героя быстрее.</div></dialog>
       <div className={`toast ${toast ? "show" : ""}`} role="status">{toast}</div>
     </div>
   );
