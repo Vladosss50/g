@@ -200,7 +200,80 @@ function normalizePythonValue(raw) {
   }
 }
 
-function buildTrace(level, result, fallback) {
+const pythonKeywords = new Set(["and", "as", "assert", "async", "await", "break", "class", "continue", "def", "elif", "else", "for", "from", "if", "import", "in", "is", "lambda", "not", "or", "pass", "raise", "return", "try", "while", "with", "yield"]);
+const pythonBuiltins = new Set(["bool", "dict", "enumerate", "float", "int", "len", "list", "max", "min", "print", "range", "set", "sorted", "str", "sum", "tuple", "zip"]);
+
+// Подсветка остаётся локальной: она не исполняет код и не добавляет зависимость к игре.
+function highlightPythonLine(line) {
+  const tokens = [];
+  let cursor = 0;
+
+  const push = (text, className = "") => tokens.push({ text, className });
+
+  while (cursor < line.length) {
+    const current = line[cursor];
+    if (/\s/.test(current)) {
+      const start = cursor;
+      while (cursor < line.length && /\s/.test(line[cursor])) cursor += 1;
+      push(line.slice(start, cursor));
+      continue;
+    }
+    if (current === "#") {
+      push(line.slice(cursor), "syntax-comment");
+      break;
+    }
+    if (current === "\"" || current === "'") {
+      const quote = current;
+      const start = cursor;
+      cursor += 1;
+      while (cursor < line.length) {
+        if (line[cursor] === "\\") cursor += 2;
+        else if (line[cursor] === quote) { cursor += 1; break; }
+        else cursor += 1;
+      }
+      push(line.slice(start, cursor), "syntax-string");
+      continue;
+    }
+    if (/\d/.test(current)) {
+      const start = cursor;
+      while (cursor < line.length && /[\d.]/.test(line[cursor])) cursor += 1;
+      push(line.slice(start, cursor), "syntax-number");
+      continue;
+    }
+    if (/[A-Za-z_]/.test(current)) {
+      const start = cursor;
+      while (cursor < line.length && /[A-Za-z0-9_]/.test(line[cursor])) cursor += 1;
+      const word = line.slice(start, cursor);
+      push(word, pythonKeywords.has(word) ? "syntax-keyword" : pythonBuiltins.has(word) ? "syntax-builtin" : "syntax-name");
+      continue;
+    }
+    const operator = line.slice(cursor, cursor + 2);
+    if (["==", "!=", "<=", ">=", "//", "**", "+=", "-=", "*=", "/="].includes(operator)) {
+      push(operator, "syntax-operator");
+      cursor += 2;
+      continue;
+    }
+    push(current, "=+-*/%<>!&|^~".includes(current) ? "syntax-operator" : "syntax-punctuation");
+    cursor += 1;
+  }
+
+  return tokens;
+}
+
+function HighlightedCode({ code, activeLine, errorLine }) {
+  return (
+    <pre className="code-highlight" aria-hidden="true">
+      {code.split("\n").map((line, index) => (
+        <span className={`code-highlight-line ${activeLine === index + 1 ? "active-line" : ""} ${errorLine === index + 1 ? "error-line" : ""}`} key={`${index}-${line}`}>
+          {highlightPythonLine(line).map((token, tokenIndex) => <span className={token.className} key={`${index}-${tokenIndex}`}>{token.text}</span>)}
+          {index < code.split("\n").length - 1 ? "\n" : ""}
+        </span>
+      ))}
+    </pre>
+  );
+}
+
+function buildTrace(level, result, fallback, executionTrace = []) {
   const states = fallback.states || ["input", "transform", "result"];
   // Для сложных уровней подписи трейсинга задаются рядом с их учебной задачей.
   const defaultCopy = {
@@ -230,8 +303,15 @@ function buildTrace(level, result, fallback) {
     if (level.id === "search" && index === 1) value = "True";
     const [label, code, helper] = copy[index] || ["Шаг", "…", "промежуточное состояние"];
     if (label === "Результат") value = result;
-    return { label, code, helper, value };
+    return { label, code, helper, value, line: executionTrace[index]?.line || index + 1 };
   });
+}
+
+function buildErrorTrace(level, message, errorLine, executionTrace = []) {
+  return [
+    { label: "Вход", code: "input", helper: "данные загружены", value: level.input, line: executionTrace[0]?.line || 1 },
+    { label: "Сбой", code: errorLine ? `line ${errorLine}` : "runtime", helper: message, value: "execution stopped", line: errorLine || executionTrace.at(-1)?.line || 1 },
+  ];
 }
 
 function expectedFor(level) {
@@ -289,7 +369,7 @@ function TraceCanvas({ trace, traceIndex }) {
       {visible.map((item, index) => (
         <span className="trace-step-group" key={`${item.label}-${index}`}>
           <div className={`trace-state ${index === visible.length - 1 ? "active" : ""}`}>
-            <small>STEP {String(index + 1).padStart(2, "0")}</small>
+            <small>STEP {String(index + 1).padStart(2, "0")} · LINE {String(item.line || index + 1).padStart(2, "0")}</small>
             <strong>{item.label}</strong>
             <code>{item.code}</code>
             <em>{item.helper}</em>
@@ -302,16 +382,17 @@ function TraceCanvas({ trace, traceIndex }) {
   );
 }
 
-function ExecutionStage({ level, trace, traceIndex, isPlaying, hasResult, success }) {
+function ExecutionStage({ level, trace, traceIndex, isPlaying, hasResult, success, runtimeError, errorLine }) {
   const step = Math.min(traceIndex, Math.max(0, trace.length - 1));
-  const action = level.actions?.[step] || "Сцена готова к запуску";
+  const hasError = Boolean(runtimeError);
+  const action = hasError ? `Работник остановился на строке ${errorLine || "?"}` : level.actions?.[step] || "Сцена готова к запуску";
   const tokens = level.input.slice(0, 6);
 
   return (
-    <div className={`execution-stage stage-${level.id} stage-step-${step} ${isPlaying ? "is-playing" : ""} ${hasResult ? (success ? "is-success" : "is-check") : ""}`}>
+    <div className={`execution-stage stage-${level.id} stage-step-${step} ${isPlaying ? "is-playing" : ""} ${hasError ? "is-error" : hasResult ? (success ? "is-success" : "is-check") : ""}`}>
       <div className="stage-toolbar">
-        <div><span className="stage-live-dot"></span><strong>ЖИВАЯ СЦЕНА</strong></div>
-        <span>{trace.length ? `ШАГ ${String(step + 1).padStart(2, "0")} / ${trace.length}` : "ОЖИДАНИЕ"}</span>
+        <div><span className="stage-live-dot"></span><strong>{hasError ? "СЦЕНА ОСТАНОВЛЕНА" : "ЖИВАЯ СЦЕНА"}</strong></div>
+        <span>{hasError ? "ERROR" : trace.length ? `ШАГ ${String(step + 1).padStart(2, "0")} / ${trace.length}` : "ОЖИДАНИЕ"}</span>
       </div>
       <div className="stage-room" aria-label="Визуализация выполнения Python">
         <div className="stage-grid"></div>
@@ -322,12 +403,12 @@ function ExecutionStage({ level, trace, traceIndex, isPlaying, hasResult, succes
           {tokens.map((token, index) => <span className={`stage-token token-${index}`} style={{ "--token-index": index }} key={`${token}-${index}`}>{String(token)}</span>)}
         </div>
         <div className="stage-conveyor"><span></span><span></span><span></span><span></span></div>
-        <div className="stage-output-box"><span className="output-arrow">↓</span><small>RESULT</small><strong>{hasResult ? (success ? "OK" : "CHECK") : "?"}</strong></div>
+        <div className="stage-output-box"><span className="output-arrow">↓</span><small>{hasError ? "FAULT" : "RESULT"}</small><strong>{hasError ? "ERR" : hasResult ? (success ? "OK" : "CHECK") : "?"}</strong></div>
         <div className="stage-worker" aria-hidden="true"><span className="worker-shadow"></span><span className="worker-head"><i></i><i></i></span><span className="worker-body"></span><span className="worker-leg worker-leg-left"></span><span className="worker-leg worker-leg-right"></span><span className="worker-arm worker-arm-left"></span><span className="worker-arm worker-arm-right"></span></div>
         <div className="stage-signal"><span></span><b></b><i></i></div>
-        <div className="stage-code-chip"><span>PYTHON 3.11</span><strong>{trace.length ? trace[step]?.code : "ready()"}</strong></div>
+        <div className="stage-code-chip"><span>PYTHON 3.11</span><strong>{hasError ? `line ${errorLine || "?"}` : trace.length ? trace[step]?.code : "ready()"}</strong></div>
       </div>
-      <div className="stage-caption"><span>{action}</span><small>{hasResult ? (success ? "Ответ совпал с целью" : "Проверь результат") : "Запусти решение, чтобы начать"}</small></div>
+      <div className="stage-caption"><span>{action}</span><small>{hasError ? runtimeError : hasResult ? (success ? "Ответ совпал с целью" : "Проверь результат") : "Запусти решение, чтобы начать"}</small></div>
     </div>
   );
 }
@@ -344,6 +425,9 @@ function App() {
   const [result, setResult] = useState(null);
   const [hasResult, setHasResult] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [runtimeError, setRuntimeError] = useState("");
+  const [errorLine, setErrorLine] = useState(null);
+  const [activeLine, setActiveLine] = useState(null);
   const [traceStatus, setTraceStatus] = useState("ожидание исполнения");
   const [traceTime, setTraceTime] = useState("-- ms");
   const [isRunning, setIsRunning] = useState(false);
@@ -356,6 +440,7 @@ function App() {
   const pyodideRef = useRef(null);
   const pyodidePromiseRef = useRef(null);
   const editorRef = useRef(null);
+  const highlightRef = useRef(null);
   const level = levels[levelIndex];
 
   const lineNumbers = useMemo(() => code.split("\n").map((_, index) => String(index + 1).padStart(2, "0")), [code]);
@@ -401,6 +486,10 @@ function App() {
     return () => clearTimeout(timer);
   }, [isPlaying, trace, traceIndex]);
 
+  useEffect(() => {
+    setActiveLine(trace[traceIndex]?.line || null);
+  }, [trace, traceIndex]);
+
   const selectLevel = (nextIndex) => {
     setLevelIndex(nextIndex);
     setCode(levels[nextIndex].starter);
@@ -408,6 +497,9 @@ function App() {
     setTraceIndex(0);
     setHasResult(false);
     setSuccess(false);
+    setRuntimeError("");
+    setErrorLine(null);
+    setActiveLine(null);
     setResult(null);
     setTraceStatus("ожидание исполнения");
     setTraceTime("-- ms");
@@ -420,9 +512,10 @@ function App() {
     const pyodide = pyodideRef.current || await (pyodidePromiseRef.current || window.loadPyodide({ indexURL: PYODIDE_URL }));
     if (!pyodide) throw new Error("engine unavailable");
     pyodideRef.current = pyodide;
-    const wrapped = `__trace = []\ndef __capture(frame, event, arg):\n    if event == "line" and frame.f_code.co_filename == "<string>":\n        __trace.append({k: repr(v) for k, v in frame.f_locals.items() if not k.startswith("__") and k != "__trace"})\n    return __capture\nimport sys\n__env = {"__name__": "__main__"}\nsys.settrace(__capture)\nexec(${JSON.stringify(pythonCode)}, __env)\nsys.settrace(None)\nrepr(__env.get("result"))`;
+    const wrapped = `__trace = []\ndef __capture(frame, event, arg):\n    if event == "line" and frame.f_code.co_filename == "<string>":\n        __trace.append({"line": frame.f_lineno, "locals": {k: repr(v) for k, v in frame.f_locals.items() if not k.startswith("__") and k != "__trace"}})\n    return __capture\nimport json\nimport sys\nimport traceback\n__env = {"__name__": "__main__"}\n__error = None\n__error_line = None\ntry:\n    sys.settrace(__capture)\n    exec(${JSON.stringify(pythonCode)}, __env)\nexcept Exception as error:\n    __error = f"{type(error).__name__}: {error}"\n    __frames = traceback.extract_tb(error.__traceback__)\n    __error_line = __frames[-1].lineno if __frames else None\nfinally:\n    sys.settrace(None)\n__payload = {"result": repr(__env.get("result")) if __error is None else "None", "error": __error, "errorLine": __error_line, "trace": __trace}\njson.dumps(__payload)`;
     const raw = await pyodide.runPythonAsync(wrapped);
-    return normalizePythonValue(String(raw));
+    const payload = JSON.parse(String(raw));
+    return { value: normalizePythonValue(payload.result), error: payload.error || "", errorLine: payload.errorLine, trace: payload.trace || [] };
   };
 
   const runCode = async () => {
@@ -430,38 +523,72 @@ function App() {
     setAttempts((current) => ({ ...current, [levelIndex]: (current[levelIndex] || 0) + 1 }));
     setIsRunning(true);
 
-    let nextResult;
+    let nextResult = null;
+    let executionError = "";
+    let executionErrorLine = null;
+    let executionTrace = [];
     let backend = "fallback";
     try {
-      nextResult = await getPythonResult(code);
+      const execution = await getPythonResult(code);
+      nextResult = execution.value;
+      executionError = execution.error;
+      executionErrorLine = execution.errorLine;
+      executionTrace = execution.trace;
       backend = "python";
     } catch {
       if (code.trim() === level.starter.trim()) nextResult = level.run().result;
       else {
-        nextResult = null;
+        executionError = "Демо-режим: код не удалось выполнить";
         backend = "error";
       }
     }
 
     const elapsed = Math.max(1, Math.round(performance.now() - started));
-    const passed = JSON.stringify(nextResult) === JSON.stringify(expected);
+    const passed = !executionError && JSON.stringify(nextResult) === JSON.stringify(expected);
     const fallback = level.run();
     setResult(nextResult);
     setHasResult(true);
     setSuccess(passed);
-    setTrace(buildTrace(level, nextResult, fallback));
-    setTraceIndex(0);
-    setTraceStatus(passed ? "Решение принято · ответ совпал" : "Нужно поправить код · ответ не совпал");
+    setRuntimeError(executionError);
+    setErrorLine(executionErrorLine);
+    const nextTrace = executionError ? buildErrorTrace(level, executionError, executionErrorLine, executionTrace) : buildTrace(level, nextResult, fallback, executionTrace);
+    const initialTraceIndex = executionError ? nextTrace.length - 1 : 0;
+    setTrace(nextTrace);
+    setTraceIndex(initialTraceIndex);
+    setActiveLine(nextTrace[initialTraceIndex]?.line || null);
+    setTraceStatus(executionError ? `Выполнение остановлено · ${executionError}` : passed ? "Решение принято · ответ совпал" : "Нужно поправить код · ответ не совпал");
     setTraceTime(`${elapsed} ms`);
-    setIsPlaying(true);
+    setIsPlaying(!executionError);
 
     if (passed) {
       setCompleted((current) => new Set(current).add(levelIndex));
       setBest((current) => ({ ...current, [levelIndex]: current[levelIndex] ? Math.min(current[levelIndex], elapsed) : elapsed }));
       showToast("Уровень пройден");
     }
-    if (!passed && backend === "error") showToast("Проверь синтаксис и значение result");
+    if (executionError) showToast("Код остановлен: исправь ошибку");
+    if (!passed && !executionError && backend === "error") showToast("Проверь синтаксис и значение result");
     setIsRunning(false);
+  };
+
+  const updateCode = (nextCode) => {
+    setCode(nextCode);
+    setRuntimeError("");
+    setErrorLine(null);
+    setActiveLine(null);
+    setHasResult(false);
+    setSuccess(false);
+    setResult(null);
+    setTrace([]);
+    setTraceIndex(0);
+    setIsPlaying(false);
+    setTraceStatus("код изменён · ждём запуска");
+    setTraceTime("-- ms");
+  };
+
+  const handleEditorScroll = (event) => {
+    if (!highlightRef.current) return;
+    highlightRef.current.scrollTop = event.currentTarget.scrollTop;
+    highlightRef.current.scrollLeft = event.currentTarget.scrollLeft;
   };
 
   const handleEditorKeyDown = (event) => {
@@ -470,7 +597,7 @@ function App() {
       const editor = editorRef.current;
       const start = editor.selectionStart;
       editor.setRangeText("    ", start, editor.selectionEnd, "end");
-      setCode(editor.value);
+      updateCode(editor.value);
     }
     if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
       event.preventDefault();
@@ -538,13 +665,13 @@ function App() {
           <section className="control-row"><div className="mode-switch" role="tablist" aria-label="Режим игры"><button className={`mode-button ${mode === "solve" ? "active" : ""}`} onClick={() => setMode("solve")} role="tab" aria-selected={mode === "solve"}>ОБУЧЕНИЕ</button><button className={`mode-button ${mode === "golf" ? "active" : ""}`} onClick={() => setMode("golf")} role="tab" aria-selected={mode === "golf"}>ГОЛЬФ <span>⌘</span></button></div><div className="control-actions"><button className="text-button" onClick={() => showToast(level.hint)}><span className="button-icon">✦</span> Подсказка</button><button className="text-button" onClick={resetLevel}><span className="button-icon">↺</span> Сбросить</button><button className="run-button" onClick={runCode} disabled={isRunning}><span className="play-icon">{isRunning ? "◌" : "▶"}</span> {isRunning ? "Проверяю…" : "Проверить решение"} <kbd>Ctrl ↵</kbd></button></div></section>
 
           <section className="lab-grid">
-            <article className="editor-panel panel"><div className="panel-header"><div className="panel-title"><span className="panel-index">01</span><span>ТВОЁ РЕШЕНИЕ</span></div><span className="file-badge">solution.py</span></div><div className="editor-tip"><span className="tip-icon">⌘</span><span>Измени код так, чтобы переменная <code>result</code> вернула правильный ответ.</span></div><div className="editor-wrap"><div className="line-numbers" aria-hidden="true">{lineNumbers.map((line) => <div key={line}>{line}</div>)}</div><textarea id="code-editor" ref={editorRef} value={code} onChange={(event) => setCode(event.target.value)} onKeyDown={handleEditorKeyDown} spellCheck="false" aria-label="Редактор Python" /></div><div className="editor-footer"><span><i className="tiny-dot"></i> Python 3.11</span><span>{code.length} символов</span></div></article>
-            <article className="input-panel panel"><div className="panel-header"><div className="panel-title"><span className="panel-index">02</span><span>ИСПОЛНЕНИЕ</span></div><span className="live-label">LIVE</span></div><ExecutionStage level={level} trace={trace} traceIndex={traceIndex} isPlaying={isPlaying} hasResult={hasResult} success={success} /><div className="input-caption"><span>{level.inputType}</span><span>человечки выполняют код</span></div></article>
+            <article className="editor-panel panel"><div className="panel-header"><div className="panel-title"><span className="panel-index">01</span><span>ТВОЁ РЕШЕНИЕ</span></div><span className="file-badge">solution.py</span></div><div className="editor-tip"><span className="tip-icon">⌘</span><span>Измени код так, чтобы переменная <code>result</code> вернула правильный ответ.</span></div><div className="editor-wrap"><div className="line-numbers" aria-hidden="true">{lineNumbers.map((line, index) => <div className={`${activeLine === index + 1 ? "active-line-number" : ""} ${errorLine === index + 1 ? "error-line-number" : ""}`} key={`${line}-${index}`}>{line}</div>)}</div><div className="code-editor-surface"><HighlightedCode code={code} activeLine={activeLine} errorLine={errorLine} /><textarea id="code-editor" ref={editorRef} value={code} onChange={(event) => updateCode(event.target.value)} onScroll={handleEditorScroll} onKeyDown={handleEditorKeyDown} spellCheck="false" aria-label="Редактор Python" /></div></div><div className="editor-footer"><span><i className="tiny-dot"></i> Python 3.11 <b className="editor-mode-label">SYNTAX LIVE</b></span><span>{code.length} символов</span></div></article>
+            <article className="input-panel panel"><div className="panel-header"><div className="panel-title"><span className="panel-index">02</span><span>ИСПОЛНЕНИЕ</span></div><span className={`live-label ${runtimeError ? "error-label" : ""}`}>{runtimeError ? "ERROR" : "LIVE"}</span></div><ExecutionStage level={level} trace={trace} traceIndex={traceIndex} isPlaying={isPlaying} hasResult={hasResult} success={success} runtimeError={runtimeError} errorLine={errorLine} /><div className="input-caption"><span>{level.inputType}</span><span>{runtimeError ? "человечек остановился" : "человечки выполняют код"}</span></div></article>
           </section>
 
           <section className="trace-panel panel"><div className="panel-header trace-header"><div className="panel-title"><span className="panel-index">03</span><span>КАК ИЗМЕНИЛИСЬ ДАННЫЕ</span></div><div className="trace-tools"><span>{trace.length ? `${Math.min(traceIndex + 1, trace.length)} / ${trace.length} шагов` : "Появится после проверки"}</span><button className="square-button" onClick={stepTrace} title="Показать следующий шаг" aria-label="Показать следующий шаг">→</button></div></div><div className="trace-canvas"><TraceCanvas trace={trace} traceIndex={traceIndex} /></div><div className="trace-footer"><span>{traceStatus}</span><span>{traceTime}</span></div></section>
 
-          <section className="bottom-grid"><article className={`result-panel panel ${hasResult ? (success ? "result-success" : "result-error") : ""}`}><div className="panel-header"><div className="panel-title"><span className="panel-index">04</span><span>ПРОВЕРКА ОТВЕТА</span></div><span className={`result-badge ${hasResult ? (success ? "success" : "error") : ""}`}>{hasResult ? (success ? "ГОТОВО" : "ЕЩЁ РАЗ") : "ЖДЁМ"}</span></div><div className="result-content">{hasResult ? <><strong>{success ? "Отлично, решение принято" : "Почти. Ответ пока не тот"}</strong><br /><span className="result-placeholder">получено {formatValue(result)} · нужно {formatValue(expected)}</span></> : <span className="result-placeholder">Сначала нажми <b>«Проверить решение»</b></span>}</div></article><article className="insight-panel panel"><div className="panel-header"><div className="panel-title"><span className="panel-index">05</span><span>ПОДСКАЗКА К УРОВНЮ</span></div><span className="spark">✳</span></div><div className="insight-content">{hasResult && !success ? "Проверь значение result. Код выполнился, но ответ пока не проходит проверку." : level.insight}</div></article></section>
+          <section className="bottom-grid"><article className={`result-panel panel ${hasResult ? (runtimeError ? "result-runtime-error" : success ? "result-success" : "result-error") : ""}`}><div className="panel-header"><div className="panel-title"><span className="panel-index">04</span><span>{runtimeError ? "РАЗБОР СБОЯ" : "ПРОВЕРКА ОТВЕТА"}</span></div><span className={`result-badge ${hasResult ? (runtimeError ? "runtime-error" : success ? "success" : "error") : ""}`}>{hasResult ? (runtimeError ? "ОШИБКА" : success ? "ГОТОВО" : "ЕЩЁ РАЗ") : "ЖДЁМ"}</span></div><div className="result-content">{runtimeError ? <><strong>Python остановился на строке {errorLine || "?"}</strong><br /><code className="error-message">{runtimeError}</code><span className="result-placeholder">Исправь отмеченную строку и запусти код снова.</span></> : hasResult ? <><strong>{success ? "Отлично, решение принято" : "Почти. Ответ пока не тот"}</strong><br /><span className="result-placeholder">получено {formatValue(result)} · нужно {formatValue(expected)}</span></> : <span className="result-placeholder">Сначала нажми <b>«Проверить решение»</b></span>}</div></article><article className="insight-panel panel"><div className="panel-header"><div className="panel-title"><span className="panel-index">05</span><span>{runtimeError ? "ЧТО СЛОМАЛОСЬ" : "ПОДСКАЗКА К УРОВНЮ"}</span></div><span className="spark">{runtimeError ? "!" : "✳"}</span></div><div className="insight-content">{runtimeError ? "Работник дошёл до проблемной строки, получил исключение и не отправил данные в выходной шлюз. Проверь скобки, имена переменных и типы значений." : hasResult && !success ? "Проверь значение result. Код выполнился, но ответ пока не проходит проверку." : level.insight}</div></article></section>
         </section>
 
         <aside className="stats-column"><div className="stats-heading"><span>ТВОЙ ПРОГРЕСС</span><span className="pulse"></span></div><div className="progress-card"><div className="progress-card-top"><span>УРОВНИ</span><strong>{progress}</strong></div><div className="progress-bar"><span style={{ width: `${(completed.size / levels.length) * 100}%` }} /></div><small>Каждый уровень — один новый приём Python</small></div><div className="stat-card"><span>ПОПЫТКИ</span><strong>{attemptsValue}</strong><small>на этом уровне</small></div><div className="stat-card"><span>ЛУЧШЕЕ ВРЕМЯ</span><strong>{bestValue}</strong><small>миллисекунд</small></div><div className="stat-card"><span>СИМВОЛЫ</span><strong>{golfScore}</strong><small>{mode === "golf" ? "цель: минимальный код" : "включи режим «Гольф»"}</small></div><div className="quote-card"><span className="quote-mark">“</span><p>Сначала пойми данные. Потом напиши код.</p><span className="quote-author">— правило лаборатории</span></div></aside>
