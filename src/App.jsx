@@ -181,6 +181,48 @@ const levels = [
   },
 ];
 
+// Дополнительные миссии используют тот же формат, что и основные уровни.
+const extraLevels = [
+  ["length", "Длина очереди", "Queue counter", ["Ada", "Grace", "Linus"], 'result = len(names)', 'names = ["Ada", "Grace", "Linus"]', 3, "Посчитай количество имён с помощью len.", "easy"],
+  ["minimum", "Самый тихий сигнал", "Minimum signal", [8, 3, 12, 5], "result = min(values)", "values = [8, 3, 12, 5]", 3, "Найди минимальное значение с помощью min.", "easy"],
+  ["squares", "Квадратная лаборатория", "Square factory", [1, 2, 3, 4], "result = [n ** 2 for n in numbers]", "numbers = [1, 2, 3, 4]", [1, 4, 9, 16], "Возведи каждое число в квадрат.", "medium"],
+  ["palindrome", "Зеркальное слово", "Mirror word", ["level"], "result = word == word[::-1]", 'word = "level"', true, "Проверь, читается ли слово одинаково в обе стороны.", "medium"],
+  ["frequency", "Частота сигналов", "Frequency map", ["a", "b", "a", "c", "a"], 'result = {x: signals.count(x) for x in signals}', 'signals = ["a", "b", "a", "c", "a"]', { a: 3, b: 1, c: 1 }, "Составь словарь количества каждого сигнала.", "hard"],
+  ["flatten", "Собери матрицу", "Flatten matrix", [[1, 2], [3, 4], [5]], "result = [n for row in rows for n in row]", "rows = [[1, 2], [3, 4], [5]]", [1, 2, 3, 4, 5], "Собери вложенные списки в один список.", "hard"],
+].map(([id, title, short, input, solution, initial, expected, mission, difficulty], index) => ({
+  id, index: String(index + 10).padStart(2, "0"), title, short, input, expected, mission, difficulty,
+  levelHint: "Изучи входные данные и запиши ответ в result.", description: mission,
+  goal: `result == ${JSON.stringify(expected)}`, constraint: "Python", inputType: "данные Python",
+  starter: `${initial}\n\n# Напиши решение ниже\n${solution}`, hint: mission,
+  insight: "Попробуй изменить решение и посмотри на результат.",
+  actions: ["Работник получает данные", "Обрабатывает вход", "Передаёт результат"],
+  run: () => ({ result: expected, states: ["input", "transform", "result"] }),
+}));
+levels.push(...extraLevels);
+const BASIC_COUNT = 15;
+const advancedTasks = [
+  ["pair", "Пара с нужной суммой", "Найди индексы двух чисел, сумма которых равна 9.", "numbers = [2, 7, 11, 15]\ntarget = 9", [2, 7, 11, 15], [0, 1]],
+  ["rotate", "Сдвиг массива", "Сдвинь список вправо на две позиции.", "numbers = [1, 2, 3, 4, 5]\nk = 2", [1, 2, 3, 4, 5], [4, 5, 1, 2, 3]],
+  ["brackets", "Баланс скобок", "Проверь правильность порядка и вложенности скобок.", 'text = "([{}])"', ["([{}])"], true],
+  ["intersection", "Общие элементы", "Найди общие элементы двух списков без повторов, сохраняя порядок первого списка.", "left = [4, 2, 4, 3, 1]\nright = [3, 4, 8]", [4, 2, 4, 3, 1], [4, 3]],
+  ["second", "Второй максимум", "Найди второе по величине различное число.", "numbers = [8, 2, 8, 5, 3]", [8, 2, 8, 5, 3], 5],
+  ["runs", "Сжатие строки", "Сожми последовательности одинаковых букв: aaabbc превращается в a3b2c1.", 'text = "aaabbc"', ["aaabbc"], "a3b2c1"],
+  ["matrix", "Сумма диагонали", "Вычисли сумму главной диагонали квадратной матрицы.", "matrix = [[2, 4, 1], [3, 5, 7], [8, 6, 9]]", [2, 5, 9], 16],
+  ["missing", "Пропущенное число", "Найди пропущенное число от 1 до 6.", "numbers = [1, 2, 3, 5, 6]", [1, 2, 3, 5, 6], 4],
+  ["words", "Самое длинное слово", "Найди самое длинное слово; при равенстве выбери первое.", 'words = ["python", "code", "paradox", "visual"]', ["python", "code", "paradox", "visual"], "paradox"],
+  ["group", "Группировка по длине", "Сгруппируй слова по длине в словарь со строковыми ключами: например, длина 3 — ключ '3'. Порядок слов в группах сохраняется.", 'words = ["cat", "go", "sun", "up"]', ["cat", "go", "sun", "up"], { 3: ["cat", "sun"], 2: ["go", "up"] }],
+];
+levels.push(...advancedTasks.map(([id, title, mission, initial, input, expected], i) => ({
+  id, title, mission, description: mission, short: "PROTOCOL / ADVANCED", index: String(i + 16), difficulty: "hard", input, expected,
+  starter: `${initial}\n\n# Напиши своё решение и сохрани ответ в result\n`,
+  levelHint: "Напиши решение самостоятельно: готового ответа здесь нет.", hint: "Разбей задачу на небольшие шаги и запиши итог в result.", insight: "Попробуй цикл, условия и подходящие структуры данных Python.",
+  goal: "Запиши ответ в result", constraint: "Самостоятельно · Python", inputType: "данные Python",
+  actions: ["Работник получает данные", "Выполняет твой код", "Передаёт результат"],
+  run: () => ({ result: expected, states: ["input", "transform", "result"] }),
+})));
+const difficultyNames = { easy: "Лёгкий", medium: "Средний", hard: "Сложный" };
+const difficultyFor = (index) => levels[index].difficulty || (index < 3 ? "easy" : index < 6 ? "medium" : "hard");
+
 const PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v0.26.2/full/";
 
 function formatValue(value) {
@@ -419,7 +461,12 @@ function App() {
   const [code, setCode] = useState(levels[0].starter);
   const [attempts, setAttempts] = useState({});
   const [best, setBest] = useState({});
-  const [completed, setCompleted] = useState(new Set());
+  const [completed, setCompleted] = useState(() => {
+    try { const saved = JSON.parse(localStorage.getItem("compiler-paradox-completed") || "[]"); return new Set(Array.isArray(saved) ? saved.filter((n) => Number.isInteger(n) && n >= 0 && n < levels.length) : []); } catch { return new Set(); }
+  });
+  const [campaign, setCampaign] = useState("basic");
+  const [difficulty, setDifficulty] = useState("all");
+  const [rewardOpen, setRewardOpen] = useState(false);
   const [trace, setTrace] = useState([]);
   const [traceIndex, setTraceIndex] = useState(0);
   const [result, setResult] = useState(null);
@@ -442,6 +489,12 @@ function App() {
   const editorRef = useRef(null);
   const highlightRef = useRef(null);
   const level = levels[levelIndex];
+  const basicCompleted = Array.from({ length: BASIC_COUNT }, (_, index) => completed.has(index)).every(Boolean);
+  const campaignStart = campaign === "basic" ? 0 : BASIC_COUNT;
+  const campaignEnd = campaign === "basic" ? BASIC_COUNT : levels.length;
+  const campaignCompleted = Array.from({ length: campaignEnd - campaignStart }, (_, i) => completed.has(campaignStart + i)).filter(Boolean).length;
+
+  useEffect(() => { try { localStorage.setItem("compiler-paradox-completed", JSON.stringify([...completed])); } catch { /* Игра работает и без сохранения. */ } }, [completed]);
 
   const lineNumbers = useMemo(() => code.split("\n").map((_, index) => String(index + 1).padStart(2, "0")), [code]);
   const expected = expectedFor(level);
@@ -536,7 +589,7 @@ function App() {
       executionTrace = execution.trace;
       backend = "python";
     } catch {
-      if (code.trim() === level.starter.trim()) nextResult = level.run().result;
+      if (levelIndex < BASIC_COUNT && code.trim() === level.starter.trim()) nextResult = level.run().result;
       else {
         executionError = "Демо-режим: код не удалось выполнить";
         backend = "error";
@@ -562,6 +615,7 @@ function App() {
 
     if (passed) {
       setCompleted((current) => new Set(current).add(levelIndex));
+      if (campaignCompleted + (completed.has(levelIndex) ? 0 : 1) === campaignEnd - campaignStart) setRewardOpen(true);
       setBest((current) => ({ ...current, [levelIndex]: current[levelIndex] ? Math.min(current[levelIndex], elapsed) : elapsed }));
       showToast("Уровень пройден");
     }
@@ -615,7 +669,7 @@ function App() {
   };
 
   const resetLevel = () => selectLevel(levelIndex);
-  const progress = `${completed.size} / ${levels.length}`;
+  const progress = `${campaignCompleted} / ${campaignEnd - campaignStart}`;
   const attemptsValue = String(attempts[levelIndex] || 0).padStart(2, "0");
   const bestValue = best[levelIndex] ? `${best[levelIndex]}` : "--";
 
@@ -632,9 +686,9 @@ function App() {
 
       <main id="top" className="workspace">
         <aside className="level-rail">
-          <div className="rail-heading"><span>УРОВНИ</span><span className="rail-count">{String(levels.length).padStart(2, "0")}</span></div>
+          <div className="rail-heading"><span>{campaign === "basic" ? "ОСНОВЫ" : "СЛОЖНЫЕ ЗАДАЧИ"}</span><span className="rail-count">{campaignEnd - campaignStart}</span></div>
           <nav id="level-list" aria-label="Выбор уровня">
-            {levels.map((item, index) => <button className={`level-button ${index === levelIndex ? "active" : ""} ${completed.has(index) ? "completed" : ""}`} key={item.id} onClick={() => selectLevel(index)}><span className="level-number">{item.index}</span><span><strong>{item.title}</strong><small>{item.short}</small></span></button>)}
+            {levels.map((item, index) => index >= campaignStart && index < campaignEnd && (difficulty === "all" || difficultyFor(index) === difficulty) && <button className={`level-button ${index === levelIndex ? "active" : ""} ${completed.has(index) ? "completed" : ""}`} key={item.id} onClick={() => selectLevel(index)}><span className="level-number">{item.index}</span><span><strong>{item.title}</strong><small>{difficultyNames[difficultyFor(index)]} · {item.short}</small></span></button>)}
           </nav>
           <div className="rail-footer"><span className="signal-dot"></span><span>Пройдено<br /><b>{progress}</b> уровней</span></div>
         </aside>
@@ -662,6 +716,17 @@ function App() {
             <div className="how-step"><span>03</span><strong>Проверь</strong><small>ответ кнопкой ниже</small></div>
           </section>
 
+          <div className="campaign-controls" aria-label="Управление уровнями">
+            <button aria-pressed={campaign === "basic"} onClick={() => { setCampaign("basic"); setDifficulty("all"); selectLevel(0); }}>Страница 1 · основы</button>
+            <button disabled={!basicCompleted} aria-pressed={campaign === "advanced"} onClick={() => { setCampaign("advanced"); setDifficulty("all"); selectLevel(BASIC_COUNT); setRewardOpen(false); }}>{basicCompleted ? "Страница 2 · сложные задачи →" : "🔒 Страница 2 · пройди 15 задач"}</button>
+            <span>СЛОЖНОСТЬ</span>
+            {[['all', 'Все'], ['easy', 'Лёгкий'], ['medium', 'Средний'], ['hard', 'Сложный']].map(([value, label]) => <button key={value} className={difficulty === value ? 'selected' : ''} aria-pressed={difficulty === value} onClick={() => setDifficulty(value)}>{label}</button>)}
+            <button onClick={() => selectLevel(campaignStart + (levelIndex - campaignStart + campaignEnd - campaignStart - 1) % (campaignEnd - campaignStart))}>← Назад</button>
+            <button onClick={() => selectLevel(campaignStart + (levelIndex - campaignStart + 1) % (campaignEnd - campaignStart))}>Далее →</button>
+            <button onClick={() => setRewardOpen(true)}>🏆 Награда</button>
+          </div>
+          {rewardOpen && <div className="reward-card" role="status"><button className="reward-close" aria-label="Закрыть награду" onClick={() => setRewardOpen(false)}>×</button>{campaignCompleted === campaignEnd - campaignStart ? <><span>🏆 ✨ 🏆</span><h2>Мастер парадокса!</h2><p>Ты прошёл все задачи этой страницы и получил золотой пропуск.</p><strong>★ ЛЕГЕНДА КОМПИЛЯТОРА ★</strong>{campaign === "basic" && <p><button onClick={() => { setCampaign("advanced"); setDifficulty("all"); selectLevel(BASIC_COUNT); setRewardOpen(false); }}>Открыть 10 сложных задач →</button></p>}</> : <><span>🔒</span><h2>Секретная награда</h2><p>Пройди все задачи этой страницы. Прогресс: {progress}.</p></>}</div>}
+
           <section className="control-row"><div className="mode-switch" role="tablist" aria-label="Режим игры"><button className={`mode-button ${mode === "solve" ? "active" : ""}`} onClick={() => setMode("solve")} role="tab" aria-selected={mode === "solve"}>ОБУЧЕНИЕ</button><button className={`mode-button ${mode === "golf" ? "active" : ""}`} onClick={() => setMode("golf")} role="tab" aria-selected={mode === "golf"}>ГОЛЬФ <span>⌘</span></button></div><div className="control-actions"><button className="text-button" onClick={() => showToast(level.hint)}><span className="button-icon">✦</span> Подсказка</button><button className="text-button" onClick={resetLevel}><span className="button-icon">↺</span> Сбросить</button><button className="run-button" onClick={runCode} disabled={isRunning}><span className="play-icon">{isRunning ? "◌" : "▶"}</span> {isRunning ? "Проверяю…" : "Проверить решение"} <kbd>Ctrl ↵</kbd></button></div></section>
 
           <section className="lab-grid">
@@ -674,7 +739,7 @@ function App() {
           <section className="bottom-grid"><article className={`result-panel panel ${hasResult ? (runtimeError ? "result-runtime-error" : success ? "result-success" : "result-error") : ""}`}><div className="panel-header"><div className="panel-title"><span className="panel-index">04</span><span>{runtimeError ? "РАЗБОР СБОЯ" : "ПРОВЕРКА ОТВЕТА"}</span></div><span className={`result-badge ${hasResult ? (runtimeError ? "runtime-error" : success ? "success" : "error") : ""}`}>{hasResult ? (runtimeError ? "ОШИБКА" : success ? "ГОТОВО" : "ЕЩЁ РАЗ") : "ЖДЁМ"}</span></div><div className="result-content">{runtimeError ? <><strong>Python остановился на строке {errorLine || "?"}</strong><br /><code className="error-message">{runtimeError}</code><span className="result-placeholder">Исправь отмеченную строку и запусти код снова.</span></> : hasResult ? <><strong>{success ? "Отлично, решение принято" : "Почти. Ответ пока не тот"}</strong><br /><span className="result-placeholder">получено {formatValue(result)} · нужно {formatValue(expected)}</span></> : <span className="result-placeholder">Сначала нажми <b>«Проверить решение»</b></span>}</div></article><article className="insight-panel panel"><div className="panel-header"><div className="panel-title"><span className="panel-index">05</span><span>{runtimeError ? "ЧТО СЛОМАЛОСЬ" : "ПОДСКАЗКА К УРОВНЮ"}</span></div><span className="spark">{runtimeError ? "!" : "✳"}</span></div><div className="insight-content">{runtimeError ? "Работник дошёл до проблемной строки, получил исключение и не отправил данные в выходной шлюз. Проверь скобки, имена переменных и типы значений." : hasResult && !success ? "Проверь значение result. Код выполнился, но ответ пока не проходит проверку." : level.insight}</div></article></section>
         </section>
 
-        <aside className="stats-column"><div className="stats-heading"><span>ТВОЙ ПРОГРЕСС</span><span className="pulse"></span></div><div className="progress-card"><div className="progress-card-top"><span>УРОВНИ</span><strong>{progress}</strong></div><div className="progress-bar"><span style={{ width: `${(completed.size / levels.length) * 100}%` }} /></div><small>Каждый уровень — один новый приём Python</small></div><div className="stat-card"><span>ПОПЫТКИ</span><strong>{attemptsValue}</strong><small>на этом уровне</small></div><div className="stat-card"><span>ЛУЧШЕЕ ВРЕМЯ</span><strong>{bestValue}</strong><small>миллисекунд</small></div><div className="stat-card"><span>СИМВОЛЫ</span><strong>{golfScore}</strong><small>{mode === "golf" ? "цель: минимальный код" : "включи режим «Гольф»"}</small></div><div className="quote-card"><span className="quote-mark">“</span><p>Сначала пойми данные. Потом напиши код.</p><span className="quote-author">— правило лаборатории</span></div></aside>
+        <aside className="stats-column"><div className="stats-heading"><span>ТВОЙ ПРОГРЕСС</span><span className="pulse"></span></div><div className="progress-card"><div className="progress-card-top"><span>УРОВНИ</span><strong>{progress}</strong></div><div className="progress-bar"><span style={{ width: `${(campaignCompleted / (campaignEnd - campaignStart)) * 100}%` }} /></div><small>Каждый уровень — один новый приём Python</small></div><div className="stat-card"><span>ПОПЫТКИ</span><strong>{attemptsValue}</strong><small>на этом уровне</small></div><div className="stat-card"><span>ЛУЧШЕЕ ВРЕМЯ</span><strong>{bestValue}</strong><small>миллисекунд</small></div><div className="stat-card"><span>СИМВОЛЫ</span><strong>{golfScore}</strong><small>{mode === "golf" ? "цель: минимальный код" : "включи режим «Гольф»"}</small></div><div className="quote-card"><span className="quote-mark">“</span><p>Сначала пойми данные. Потом напиши код.</p><span className="quote-author">— правило лаборатории</span></div></aside>
       </main>
 
       <dialog ref={dialogRef} onCancel={() => setHelpOpen(false)}><button className="dialog-close" onClick={() => setHelpOpen(false)} aria-label="Закрыть">×</button><span className="kicker">О ПРОЕКТЕ</span><h2>Парадокс компилятора</h2><p>Текстовая головоломка, где настоящий Python превращается в понятный визуальный след. Пиши код, запускай его и наблюдай за изменениями состояния.</p><div className="dialog-note"><span>TIP</span> Используй Ctrl + Enter, чтобы запускать решение быстрее.</div></dialog>
