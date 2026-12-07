@@ -258,6 +258,16 @@ kbd { color: #3f7775; font-size: 9px; border-left: 1px solid #62b1ab; padding-le
 .stage-show-path.is-error .stage-worker { left: calc(50% - 128px + (var(--route-x) * 32px)); animation: worker-shake .18s ease-in-out 4 alternate; }
 .stage-show-path .stage-output-box { border-color: rgba(248,204,104,.5); }
 .stage-show-path .stage-output-box strong { color: var(--yellow); }
+.stage-actors { position: absolute; left: 32px; right: 86px; bottom: 42px; height: 128px; z-index: 5; display: flex; align-items: flex-end; justify-content: space-around; gap: 8px; }
+.stage-actor { position: relative; width: 48px; height: 112px; flex: 1 1 0; max-width: 58px; animation: actor-arrive .6s both; animation-delay: calc(var(--actor-index) * .12s); }
+.actor-task { position: absolute; left: 50%; top: 0; transform: translateX(-50%); max-width: 68px; padding: 4px 5px; color: #102323; background: var(--yellow); font: 8px var(--mono); text-align: center; white-space: nowrap; box-shadow: 0 0 14px rgba(248,204,104,.22); }
+.stage-actors .stage-worker { left: 50%; bottom: 10px; transform: translateX(-50%) scale(.68); transform-origin: bottom center; transition: none; }
+.stage-replicate .stage-window span { background: var(--yellow); box-shadow: 0 0 10px var(--yellow); }
+.stage-replicate .stage-output-box { border-color: rgba(248,204,104,.7); }
+.stage-replicate .stage-output-box strong { color: var(--yellow); }
+.stage-filter .stage-actors { right: 90px; }
+.stage-filter .stage-actor:nth-child(n+4) { opacity: .35; filter: saturate(.3); }
+@keyframes actor-arrive { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes route-step { from { margin-bottom: 0; } to { margin-bottom: 5px; } }
 @keyframes belt-move { from { transform: translateX(-3px); } to { transform: translateX(3px); } }
 @keyframes worker-bob { from { margin-bottom: 0; } to { margin-bottom: 5px; } }

@@ -191,6 +191,7 @@ const extraLevels = [
   ["flatten", "Собери матрицу", "Flatten matrix", [[1, 2], [3, 4], [5]], "result = [n for row in rows for n in row]", "rows = [[1, 2], [3, 4], [5]]", [1, 2, 3, 4, 5], "Собери вложенные списки в один список.", "hard"],
 ].map(([id, title, short, input, solution, initial, expected, mission, difficulty], index) => ({
   id, index: String(index + 10).padStart(2, "0"), title, short, input, expected, mission, difficulty,
+  sceneType: ["squares", "frequency", "flatten"].includes(id) ? "replicate" : id === "filter" ? "filter" : "process",
   levelHint: "Изучи входные данные и запиши ответ в result.", description: mission,
   goal: `result == ${JSON.stringify(expected)}`, constraint: "Python", inputType: "данные Python",
   starter: `${initial}\n\n# Напиши решение ниже\n${solution}`, hint: mission,
@@ -578,6 +579,20 @@ function TraceCanvas({ trace, traceIndex }) {
   );
 }
 
+function WorkerFigure({ className = "stage-worker", style }) {
+  return (
+    <div className={className} style={style} aria-hidden="true">
+      <span className="worker-shadow"></span>
+      <span className="worker-head"><i></i><i></i></span>
+      <span className="worker-body"></span>
+      <span className="worker-leg worker-leg-left"></span>
+      <span className="worker-leg worker-leg-right"></span>
+      <span className="worker-arm worker-arm-left"></span>
+      <span className="worker-arm worker-arm-right"></span>
+    </div>
+  );
+}
+
 function ExecutionStage({ level, trace, traceIndex, isPlaying, hasResult, success, runtimeError, errorLine }) {
   const step = Math.min(traceIndex, Math.max(0, trace.length - 1));
   const hasError = Boolean(runtimeError);
@@ -586,11 +601,14 @@ function ExecutionStage({ level, trace, traceIndex, isPlaying, hasResult, succes
   const visualCommands = routeMode ? level.expected : visualCommandsFor(level, Math.max(trace.length - 1, 1));
   const movement = trace[step]?.movement || (shouldShowPath ? { ...movementState(visualCommands.slice(0, step)), command: visualCommands[step - 1] || "start" } : { x: 0, y: 0, heading: 0, direction: "E", visited: [[0, 0]], command: "start" });
   const target = shouldShowPath ? movementState(visualCommands) : null;
+  const replicateMode = level.sceneType === "replicate";
+  const actorValues = level.input.slice(0, 5);
+  const actorsVisible = replicateMode && trace.length > 0 && step >= 1;
   const action = hasError ? `Работник остановился на строке ${errorLine || "?"}` : routeMode ? trace[step]?.helper || "Сцена готова к запуску" : level.actions?.[step] || "Сцена готова к запуску";
   const tokens = level.input.slice(0, 6);
 
   return (
-    <div className={`execution-stage stage-${level.id} ${routeMode ? "stage-route" : ""} ${shouldShowPath ? "stage-show-path" : ""} stage-step-${step} ${isPlaying ? "is-playing" : ""} ${hasError ? "is-error" : hasResult ? (success ? "is-success" : "is-check") : ""}`}>
+    <div className={`execution-stage stage-${level.id} stage-${level.sceneType || "process"} ${routeMode ? "stage-route" : ""} ${shouldShowPath ? "stage-show-path" : ""} ${actorsVisible ? "stage-has-actors" : ""} stage-step-${step} ${isPlaying ? "is-playing" : ""} ${hasError ? "is-error" : hasResult ? (success ? "is-success" : "is-check") : ""}`}>
       <div className="stage-toolbar">
         <div><span className="stage-live-dot"></span><strong>{hasError ? "СЦЕНА ОСТАНОВЛЕНА" : "ЖИВАЯ СЦЕНА"}</strong></div>
         <span>{hasError ? "ERROR" : trace.length ? `ШАГ ${String(step + 1).padStart(2, "0")} / ${trace.length}` : "ОЖИДАНИЕ"}</span>
@@ -613,7 +631,12 @@ function ExecutionStage({ level, trace, traceIndex, isPlaying, hasResult, succes
         </div>
         <div className={`stage-conveyor ${routeMode ? "route-hidden" : ""}`}><span></span><span></span><span></span><span></span></div>
         <div className="stage-output-box"><span className="output-arrow">↓</span><small>{hasError ? "FAULT" : "RESULT"}</small><strong>{hasError ? "ERR" : hasResult ? (success ? "OK" : "CHECK") : "?"}</strong></div>
-        <div className="stage-worker" style={shouldShowPath ? { "--route-x": movement.x, "--route-y": movement.y, "--route-angle": `${movement.heading * 90}deg` } : undefined} aria-hidden="true"><span className="worker-shadow"></span><span className="worker-head"><i></i><i></i></span><span className="worker-body"></span><span className="worker-leg worker-leg-left"></span><span className="worker-leg worker-leg-right"></span><span className="worker-arm worker-arm-left"></span><span className="worker-arm worker-arm-right"></span></div>
+        {actorsVisible ? <div className="stage-actors" aria-label={`Рабочие обрабатывают ${actorValues.length} элемента`}>
+          {actorValues.map((value, index) => <div className="stage-actor" style={{ "--actor-index": index }} key={`${String(value)}-${index}`}>
+            <span className="actor-task">{level.id === "squares" ? `${value}² → ${Number(value) ** 2}` : `item ${index + 1}`}</span>
+            <WorkerFigure className="stage-worker" />
+          </div>)}
+        </div> : <WorkerFigure className="stage-worker" style={shouldShowPath ? { "--route-x": movement.x, "--route-y": movement.y, "--route-angle": `${movement.heading * 90}deg` } : undefined} />}
         <div className={`stage-signal ${routeMode ? "route-hidden" : ""}`}><span></span><b></b><i></i></div>
         <div className="stage-code-chip"><span>PYTHON 3.11</span><strong>{hasError ? `line ${errorLine || "?"}` : trace.length ? trace[step]?.code : "ready()"}</strong></div>
       </div>
