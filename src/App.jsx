@@ -222,43 +222,48 @@ levels.push(...advancedTasks.map(([id, title, mission, initial, input, expected]
   run: () => ({ result: expected, states: ["input", "transform", "result"] }),
 })));
 
-// Арена маршрутов превращает вызовы Python-команд в понятную клеточную прогулку.
-// Игрок меняет только блок «Твоя программа», а служебные функции остаются видимыми для обучения.
+// Кодовая экспедиция превращает Python-команды в самостоятельное приключение.
+// Служебный runtime подключается только во время запуска, поэтому редактор не выдаёт решение заранее.
 const routeLevels = [
   {
     id: "route-straight", index: "26", title: "Три шага вперёд", short: "Route / warm-up",
     mission: "Проведи работника вперёд на три клетки.",
     description: "Каждый вызов forward() двигает работника на одну клетку. Повтори команду три раза и доведи его до зелёной метки.",
-    levelHint: "Меняй только блок «Твоя программа»: один вызов — один шаг на карте.", goal: "result == [forward × 3]", constraint: "3 команды · Python",
-    inputType: "команды рабочего", commands: ["forward", "forward", "forward"],
+    levelHint: "Напиши команды сам: один вызов — один шаг на карте.", goal: "дойди до кристалла", constraint: "3 команды · Python",
+    inputType: "карта · команды героя", commands: ["forward", "forward", "forward"],
+    hints: ["forward()", "forward()\nforward()", "forward()\nforward()\nforward()"],
   },
   {
     id: "route-corner", index: "27", title: "Поворот в коридор", short: "Route / corner",
     mission: "Сделай два шага, поверни налево и пройди ещё один.",
     description: "Поворот не меняет клетку, но меняет направление. После него следующий forward() ведёт в новый коридор.",
-    levelHint: "Команда left() только поворачивает работника на 90 градусов.", goal: "result == [forward, forward, left, forward]", constraint: "4 команды · Python",
-    inputType: "команды рабочего", commands: ["forward", "forward", "left", "forward"],
+    levelHint: "Команда left() только поворачивает работника на 90 градусов.", goal: "обойди угол и забери кристалл", constraint: "4 команды · Python",
+    inputType: "карта · команды героя", commands: ["forward", "forward", "left", "forward"],
+    hints: ["forward()", "left()", "forward()\nforward()\nleft()\nforward()"],
   },
   {
     id: "route-square", index: "28", title: "Квадратный обход", short: "Route / loop",
     mission: "Обойди четыре стороны комнаты и вернись на старт.",
     description: "Собери квадрат из одинаковых пар: шаг вперёд и поворот направо. Финальная клетка должна совпасть со стартовой.",
-    levelHint: "Для каждого угла нужны forward() и right(). Порядок команд важен.", goal: "result == маршрут квадрата", constraint: "8 команд · Python",
-    inputType: "команды рабочего", commands: ["forward", "right", "forward", "right", "forward", "right", "forward", "right"],
+    levelHint: "Для каждого угла нужны forward() и right(). Порядок команд важен.", goal: "замкни квадрат и вернись на старт", constraint: "8 команд · Python",
+    inputType: "карта · команды героя", commands: ["forward", "right", "forward", "right", "forward", "right", "forward", "right"],
+    hints: ["right()", "forward()\nright()", "forward()\nright()\nforward()\nright()\nforward()\nright()\nforward()\nright()"],
   },
   {
     id: "route-laser", index: "29", title: "Обход лазера", short: "Route / hazard",
     mission: "Обойди лазерный барьер и выйди к терминалу.",
     description: "Два шага по коридору, поворот налево, шаг в обход и поворот направо возвращают направление к выходу.",
-    levelHint: "Сначала пройди расстояние до барьера, затем используй левый обход и верни направление right().", goal: "result == маршрут обхода", constraint: "6 команд · Python",
-    inputType: "команды рабочего", commands: ["forward", "forward", "left", "forward", "right", "forward"],
+    levelHint: "Сначала пройди расстояние до барьера, затем используй левый обход и верни направление right().", goal: "обойди лазерный барьер", constraint: "6 команд · Python",
+    inputType: "карта · команды героя", commands: ["forward", "forward", "left", "forward", "right", "forward"],
+    hints: ["left()", "right()", "forward()\nforward()\nleft()\nforward()\nright()\nforward()"],
   },
   {
     id: "route-backtrack", index: "30", title: "Возвратный сигнал", short: "Route / backtrack",
     mission: "Дойди до сигнала и вернись на старт задним ходом.",
     description: "Работник идёт вперёд, разворачивается двумя правыми поворотами и возвращается командой back().",
-    levelHint: "back() двигает на одну клетку назад относительно текущего направления.", goal: "result == маршрут возврата", constraint: "7 команд · Python",
-    inputType: "команды рабочего", commands: ["forward", "forward", "right", "right", "back", "back", "left"],
+    levelHint: "back() двигает на одну клетку назад относительно текущего направления.", goal: "верни сигнал на старт", constraint: "7 команд · Python",
+    inputType: "карта · команды героя", commands: ["forward", "forward", "right", "right", "back", "back", "left"],
+    hints: ["back()", "right()\nright()", "forward()\nforward()\nright()\nright()\nback()\nback()\nleft()"],
   },
 ].map((route) => ({
   ...route,
@@ -266,8 +271,9 @@ const routeLevels = [
   difficulty: route.commands.length <= 4 ? "easy" : route.commands.length <= 6 ? "medium" : "hard",
   expected: route.commands,
   input: route.commands,
-  starter: `moves = []\ntrace_steps = []\n\ndef forward():\n    moves.append("forward")\n    trace_steps.append({"command": "forward", "moves": moves[:]})\n\ndef left():\n    moves.append("left")\n    trace_steps.append({"command": "left", "moves": moves[:]})\n\ndef right():\n    moves.append("right")\n    trace_steps.append({"command": "right", "moves": moves[:]})\n\ndef back():\n    moves.append("back")\n    trace_steps.append({"command": "back", "moves": moves[:]})\n\n# Твоя программа\n${route.commands.map((command) => `${command}()`).join("\n")}\n\nresult = moves`,
-  actions: ["Работник получает маршрут", "Выполняет команды по клеткам", "Доходит до зелёного терминала"],
+  sceneType: "adventure",
+  starter: "# Напиши команды для героя ниже\n# Подсказка покажет фрагмент кода, но не готовое решение\n",
+  actions: ["Герой получает карту", "Выполняет твои команды", "Доходит до кристалла"],
   insight: "Визуальный маршрут — это тот же список команд, только с координатами и направлением после каждого вызова.",
   run: () => ({ result: route.commands, states: ["start", ...route.commands, "result"], steps: route.commands.map((command) => ({ command, moves: route.commands })) }),
 }));
@@ -305,21 +311,34 @@ const numericAdvancedSpecs = [
   ["advanced-pairs", "Пары агентов", "Собери суммы соседних пар.", "numbers = [1, 2, 3, 4]", [3, 7]],
 ];
 
+const numericAdvancedHints = {
+  "advanced-sum-loop": ["total = 0", "for n in numbers:"],
+  "advanced-factorial": ["result = 1", "for n in range(1, number + 1):"],
+  "advanced-even-list": ["for n in numbers", "if n % 2 == 0"],
+  "advanced-running": ["running = 0", "result.append(running)"],
+  "advanced-differences": ["numbers[i + 1]", "numbers[i + 1] - numbers[i]"],
+  "advanced-count": ["count = 0", "if n == 3:"],
+  "advanced-closest": ["min(numbers", "key=lambda n: abs(n - 10)"],
+  "advanced-digits": ["str(number)", "sum(int(d) for d in"] ,
+  "advanced-rotate": ["numbers[1:]", "numbers[:1]"],
+  "advanced-pairs": ["range(0, len(numbers), 2)", "numbers[i] + numbers[i + 1]"],
+};
+
 function createNumericLevel([id, title, mission, initial, expected, solution, insight], index, advanced = false) {
   const inputValues = [...initial.matchAll(/-?\d+(?:\.\d+)?/g)].map((match) => Number(match[0]));
-  const starter = advanced ? `${initial}\n\n# Напиши свой алгоритм ниже\n` : `${initial}\n\n# Напиши решение ниже\n${solution}`;
+  const starter = `${initial}\n\n# Напиши решение ниже\n`;
   return {
     id, index: String(index).padStart(2, "0"), title, short: advanced ? "Numbers / advanced" : "Numbers / lab",
     mission, description: mission, levelHint: advanced ? "Напиши решение самостоятельно и посмотри, как агенты проходят вычисления." : "Измени выражение result и наблюдай, как числа превращаются в новый результат.",
     goal: `result == ${JSON.stringify(expected)}`, constraint: advanced ? "Самостоятельно · Python" : "Python", input: inputValues, expected,
-    inputType: "числа · рабочие агенты", starter, hint: mission, insight: insight || "Каждое промежуточное значение можно увидеть на сцене.",
+    inputType: "числа · рабочие агенты", starter, hint: mission, hints: numericAdvancedHints[id] || (solution ? ["result =", solution.replace(/^result\s*=\s*/, "")] : ["result = ..."]), insight: insight || "Каждое промежуточное значение можно увидеть на сцене.",
     sceneType: "number", actions: ["Агенты получают числа", "Выполняют твою операцию", "Собирают результат"],
     run: () => ({ result: expected, states: ["input", "operation", "result"] }),
   };
 }
 
 const numericBasicLevels = numericBasicSpecs.map((spec, index) => createNumericLevel(spec, index + 1));
-const numericAdvancedLevels = numericAdvancedSpecs.map((spec, index) => createNumericLevel([...spec, "Рабочие выполняют самостоятельный числовой алгоритм."], index + BASIC_COUNT + 1, true));
+const numericAdvancedLevels = numericAdvancedSpecs.map((spec, index) => createNumericLevel([...spec, undefined, "Рабочие выполняют самостоятельный числовой алгоритм."], index + BASIC_COUNT + 1, true));
 const displayedRouteLevels = routeLevels.map((level) => ({ ...level, index: String(numericBasicLevels.length + numericAdvancedLevels.length + routeLevels.indexOf(level) + 1).padStart(2, "0") }));
 levels.splice(0, levels.length, ...numericBasicLevels, ...numericAdvancedLevels, ...displayedRouteLevels);
 const difficultyNames = { easy: "Лёгкий", medium: "Средний", hard: "Сложный" };
@@ -688,6 +707,7 @@ function ExecutionStage({ level, trace, traceIndex, isPlaying, hasResult, succes
   const hasError = Boolean(runtimeError);
   const routeMode = level.execution === "movement";
   const numericMode = level.sceneType === "number";
+  const adventureMode = level.sceneType === "adventure";
   // Клеточная карта нужна только для маршрутов; числовые агенты работают на чистой сцене.
   const shouldShowPath = !numericMode && (routeMode || trace.length > 0);
   const visualCommands = routeMode ? level.expected : visualCommandsFor(level, Math.max(trace.length - 1, 1));
@@ -708,7 +728,19 @@ function ExecutionStage({ level, trace, traceIndex, isPlaying, hasResult, succes
         <span>{hasError ? "ERROR" : trace.length ? `ШАГ ${String(step + 1).padStart(2, "0")} / ${trace.length}` : "ОЖИДАНИЕ"}</span>
       </div>
       <div className="stage-room" aria-label={routeMode ? "Клеточная карта маршрута рабочего" : "Визуализация выполнения Python"}>
-        {shouldShowPath ? <div className="route-board" aria-hidden="true">
+        {shouldShowPath ? adventureMode ? <div className="adventure-map" aria-hidden="true">
+          {Array.from({ length: 45 }, (_, index) => {
+            const x = index % 9 - 4;
+            const y = 2 - Math.floor(index / 9);
+            const visited = movement.visited.some(([visitedX, visitedY]) => visitedX === x && visitedY === y);
+            return <span className={`adventure-tile ${visited ? "visited" : ""}`} style={{ "--cell-x": x, "--cell-y": y }} key={`${x}-${y}`}></span>;
+          })}
+          {movement.visited.map(([x, y], index) => <span className="adventure-path-node" style={{ "--cell-x": x, "--cell-y": y }} key={`path-${x}-${y}-${index}`}></span>)}
+          <span className="adventure-hazard hazard-one">◆</span>
+          <span className="adventure-hazard hazard-two">◆</span>
+          <span className="adventure-crystal" style={{ "--target-x": target.x, "--target-y": target.y }}>✦</span>
+          <span className="adventure-portal" style={{ "--cell-x": 0, "--cell-y": 0 }}>◎</span>
+        </div> : <div className="route-board" aria-hidden="true">
           {Array.from({ length: 45 }, (_, index) => {
             const x = index % 9 - 4;
             const y = 2 - Math.floor(index / 9);
@@ -718,13 +750,13 @@ function ExecutionStage({ level, trace, traceIndex, isPlaying, hasResult, succes
           <span className="route-target" style={{ "--target-x": target.x, "--target-y": target.y }}>★</span>
         </div> : <div className="stage-grid"></div>}
         <div className="stage-window"><span></span><span></span><span></span></div>
-        <div className="stage-label stage-label-input">INPUT</div>
-        <div className="stage-label stage-label-output">OUTPUT</div>
+        <div className="stage-label stage-label-input">{adventureMode ? "BASE" : "INPUT"}</div>
+        <div className="stage-label stage-label-output">{adventureMode ? "CRYSTAL" : "OUTPUT"}</div>
         <div className={`stage-shelf ${routeMode ? "route-hidden" : ""}`}>
           {tokens.map((token, index) => <span className={`stage-token token-${index}`} style={{ "--token-index": index }} key={`${token}-${index}`}>{String(token)}</span>)}
         </div>
         <div className={`stage-conveyor ${routeMode ? "route-hidden" : ""}`}><span></span><span></span><span></span><span></span></div>
-        <div className="stage-output-box"><span className="output-arrow">↓</span><small>{hasError ? "FAULT" : "RESULT"}</small><strong>{hasError ? "ERR" : hasResult ? (success ? "OK" : "CHECK") : "?"}</strong></div>
+        <div className="stage-output-box"><span className="output-arrow">{adventureMode ? "✦" : "↓"}</span><small>{hasError ? "FAULT" : adventureMode ? "GOAL" : "RESULT"}</small><strong>{hasError ? "ERR" : hasResult ? (success ? "OK" : "CHECK") : "?"}</strong></div>
         {actorsVisible ? <div className="stage-actors" aria-label={`Рабочие обрабатывают ${actorValues.length} элемента`}>
           {actorValues.map((value, index) => <div className="stage-actor" style={{ "--actor-index": index }} key={`${String(value)}-${index}`}>
             <span className="number-badge">{String(value)}</span>
@@ -753,6 +785,8 @@ function App() {
   const [campaign, setCampaign] = useState("basic");
   const [difficulty, setDifficulty] = useState("all");
   const [rewardOpen, setRewardOpen] = useState(false);
+  const [hintOpen, setHintOpen] = useState(false);
+  const [hintIndex, setHintIndex] = useState(0);
   const [trace, setTrace] = useState([]);
   const [traceIndex, setTraceIndex] = useState(0);
   const [result, setResult] = useState(null);
@@ -780,13 +814,14 @@ function App() {
   const campaignStart = campaign === "basic" ? 0 : campaign === "advanced" ? ADVANCED_START : ROUTE_START;
   const campaignEnd = campaign === "basic" ? BASIC_COUNT : campaign === "advanced" ? ADVANCED_END : levels.length;
   const campaignCompleted = Array.from({ length: campaignEnd - campaignStart }, (_, i) => completed.has(campaignStart + i)).filter(Boolean).length;
-  const campaignTitle = campaign === "basic" ? "ОСНОВЫ" : campaign === "advanced" ? "СЛОЖНЫЕ ЗАДАЧИ" : "АРЕНА МАРШРУТОВ";
+  const campaignTitle = campaign === "basic" ? "ОСНОВЫ" : campaign === "advanced" ? "СЛОЖНЫЕ ЗАДАЧИ" : "КОДОВАЯ ЭКСПЕДИЦИЯ";
 
   useEffect(() => { try { localStorage.setItem("compiler-paradox-completed-v2", JSON.stringify([...completed])); } catch { /* Игра работает и без сохранения. */ } }, [completed]);
 
   const lineNumbers = useMemo(() => code.split("\n").map((_, index) => String(index + 1).padStart(2, "0")), [code]);
   const expected = expectedFor(level);
   const golfScore = mode === "golf" ? code.length : "--";
+  const hintList = level.hints?.length ? level.hints : [level.hint || "Разбей задачу на небольшие шаги."];
 
   useEffect(() => {
     if (!window.loadPyodide) {
@@ -846,15 +881,19 @@ function App() {
     setTraceStatus("ожидание исполнения");
     setTraceTime("-- ms");
     setIsPlaying(false);
+    setHintOpen(false);
+    setHintIndex(0);
   };
 
   // Pyodide исполняет пользовательский код только в браузере; сервер получает лишь статические файлы.
-  const getPythonResult = async (pythonCode) => {
+  const getPythonResult = async (pythonCode, movementMode = false) => {
     if (!window.loadPyodide) throw new Error("engine unavailable");
     const pyodide = pyodideRef.current || await (pyodidePromiseRef.current || window.loadPyodide({ indexURL: PYODIDE_URL }));
     if (!pyodide) throw new Error("engine unavailable");
     pyodideRef.current = pyodide;
-    const wrapped = `__trace = []\ndef __capture(frame, event, arg):\n    if event == "line" and frame.f_code.co_filename == "<string>":\n        __trace.append({"line": frame.f_lineno, "locals": {k: repr(v) for k, v in frame.f_locals.items() if not k.startswith("__") and k != "__trace"}})\n    return __capture\nimport json\nimport sys\nimport traceback\n__env = {"__name__": "__main__"}\n__error = None\n__error_line = None\ntry:\n    sys.settrace(__capture)\n    exec(${JSON.stringify(pythonCode)}, __env)\nexcept Exception as error:\n    __error = f"{type(error).__name__}: {error}"\n    __frames = traceback.extract_tb(error.__traceback__)\n    __error_line = getattr(error, "lineno", None) or (__frames[-1].lineno if __frames else None)\nfinally:\n    sys.settrace(None)\n__payload = {"result": repr(__env.get("result")) if __error is None else "None", "error": __error, "errorLine": __error_line, "trace": __trace}\njson.dumps(__payload)`;
+    const routeRuntime = `moves = []\ntrace_steps = []\n\ndef forward():\n    moves.append("forward")\n    trace_steps.append({"command": "forward", "moves": moves[:]})\n\ndef left():\n    moves.append("left")\n    trace_steps.append({"command": "left", "moves": moves[:]})\n\ndef right():\n    moves.append("right")\n    trace_steps.append({"command": "right", "moves": moves[:]})\n\ndef back():\n    moves.append("back")\n    trace_steps.append({"command": "back", "moves": moves[:]})`;
+    const routeRuntimePayload = movementMode ? JSON.stringify(routeRuntime) : "None";
+    const wrapped = `__trace = []\ndef __capture(frame, event, arg):\n    if event == "line" and frame.f_code.co_filename == "<string>":\n        __trace.append({"line": frame.f_lineno, "locals": {k: repr(v) for k, v in frame.f_locals.items() if not k.startswith("__") and k != "__trace"}})\n    return __capture\nimport json\nimport sys\nimport traceback\n__env = {"__name__": "__main__"}\n__route_runtime = ${routeRuntimePayload}\nif __route_runtime is not None:\n    exec(__route_runtime, __env)\n__error = None\n__error_line = None\ntry:\n    sys.settrace(__capture)\n    exec(${JSON.stringify(pythonCode)}, __env)\n    if ${movementMode ? "True" : "False"} and "result" not in __env:\n        __env["result"] = __env.get("moves", [])\nexcept Exception as error:\n    __error = f"{type(error).__name__}: {error}"\n    __frames = traceback.extract_tb(error.__traceback__)\n    __error_line = getattr(error, "lineno", None) or (__frames[-1].lineno if __frames else None)\nfinally:\n    sys.settrace(None)\n__payload = {"result": repr(__env.get("result")) if __error is None else "None", "error": __error, "errorLine": __error_line, "trace": __trace}\njson.dumps(__payload)`;
     const raw = await pyodide.runPythonAsync(wrapped);
     const payload = JSON.parse(String(raw));
     return { value: normalizePythonValue(payload.result), error: payload.error || "", errorLine: payload.errorLine, trace: payload.trace || [] };
@@ -871,7 +910,7 @@ function App() {
     let executionTrace = [];
     let backend = "fallback";
     try {
-      const execution = await getPythonResult(code);
+      const execution = await getPythonResult(code, level.execution === "movement");
       nextResult = execution.value;
       executionError = execution.error;
       executionErrorLine = execution.errorLine;
@@ -968,6 +1007,10 @@ function App() {
   };
 
   const resetLevel = () => selectLevel(levelIndex);
+  const showNextHint = () => {
+    setHintOpen(true);
+    setHintIndex((current) => hintOpen ? (current + 1) % hintList.length : 0);
+  };
   const progress = `${campaignCompleted} / ${campaignEnd - campaignStart}`;
   const attemptsValue = String(attempts[levelIndex] || 0).padStart(2, "0");
   const bestValue = best[levelIndex] ? `${best[levelIndex]}` : "--";
@@ -1018,7 +1061,7 @@ function App() {
           <div className="campaign-controls" aria-label="Управление уровнями">
             <button aria-pressed={campaign === "basic"} onClick={() => { setCampaign("basic"); setDifficulty("all"); selectLevel(0); }}>Страница 1 · основы</button>
             <button disabled={!basicCompleted} aria-pressed={campaign === "advanced"} onClick={() => { setCampaign("advanced"); setDifficulty("all"); selectLevel(BASIC_COUNT); setRewardOpen(false); }}>{basicCompleted ? "Страница 2 · сложные задачи →" : "🔒 Страница 2 · пройди 15 задач"}</button>
-            <button aria-pressed={campaign === "routes"} onClick={() => { setCampaign("routes"); setDifficulty("all"); selectLevel(ROUTE_START); setRewardOpen(false); }}>Страница 3 · арена маршрутов →</button>
+            <button aria-pressed={campaign === "routes"} onClick={() => { setCampaign("routes"); setDifficulty("all"); selectLevel(ROUTE_START); setRewardOpen(false); }}>Страница 3 · кодовая экспедиция →</button>
             <span>СЛОЖНОСТЬ</span>
             {[['all', 'Все'], ['easy', 'Лёгкий'], ['medium', 'Средний'], ['hard', 'Сложный']].map(([value, label]) => <button key={value} className={difficulty === value ? 'selected' : ''} aria-pressed={difficulty === value} onClick={() => setDifficulty(value)}>{label}</button>)}
             <button onClick={() => selectLevel(campaignStart + (levelIndex - campaignStart + campaignEnd - campaignStart - 1) % (campaignEnd - campaignStart))}>← Назад</button>
@@ -1027,10 +1070,11 @@ function App() {
           </div>
           {rewardOpen && <div className="reward-card" role="status"><button className="reward-close" aria-label="Закрыть награду" onClick={() => setRewardOpen(false)}>×</button>{campaignCompleted === campaignEnd - campaignStart ? <><span>🏆 ✨ 🏆</span><h2>Мастер парадокса!</h2><p>Ты прошёл все задачи этой страницы и получил золотой пропуск.</p><strong>★ ЛЕГЕНДА КОМПИЛЯТОРА ★</strong>{campaign === "basic" && <p><button onClick={() => { setCampaign("advanced"); setDifficulty("all"); selectLevel(BASIC_COUNT); setRewardOpen(false); }}>Открыть 10 сложных задач →</button></p>}</> : <><span>🔒</span><h2>Секретная награда</h2><p>Пройди все задачи этой страницы. Прогресс: {progress}.</p></>}</div>}
 
-          <section className="control-row"><div className="mode-switch" role="tablist" aria-label="Режим игры"><button className={`mode-button ${mode === "solve" ? "active" : ""}`} onClick={() => setMode("solve")} role="tab" aria-selected={mode === "solve"}>ОБУЧЕНИЕ</button><button className={`mode-button ${mode === "golf" ? "active" : ""}`} onClick={() => setMode("golf")} role="tab" aria-selected={mode === "golf"}>ГОЛЬФ <span>⌘</span></button></div><div className="control-actions"><button className="text-button" onClick={() => showToast(level.hint)}><span className="button-icon">✦</span> Подсказка</button><button className="text-button" onClick={resetLevel}><span className="button-icon">↺</span> Сбросить</button><button className="run-button" onClick={runCode} disabled={isRunning}><span className="play-icon">{isRunning ? "◌" : "▶"}</span> {isRunning ? "Проверяю…" : "Проверить решение"} <kbd>Ctrl ↵</kbd></button></div></section>
+          <section className="control-row"><div className="mode-switch" role="tablist" aria-label="Режим игры"><button className={`mode-button ${mode === "solve" ? "active" : ""}`} onClick={() => setMode("solve")} role="tab" aria-selected={mode === "solve"}>ОБУЧЕНИЕ</button><button className={`mode-button ${mode === "golf" ? "active" : ""}`} onClick={() => setMode("golf")} role="tab" aria-selected={mode === "golf"}>ГОЛЬФ <span>⌘</span></button></div><div className="control-actions"><button className="text-button" onClick={showNextHint}><span className="button-icon">✦</span> Подсказка <small>{hintIndex + 1}/{hintList.length}</small></button><button className="text-button" onClick={resetLevel}><span className="button-icon">↺</span> Сбросить</button><button className="run-button" onClick={runCode} disabled={isRunning}><span className="play-icon">{isRunning ? "◌" : "▶"}</span> {isRunning ? "Запускаю…" : level.execution === "movement" ? "Запустить героя" : "Проверить решение"} <kbd>Ctrl ↵</kbd></button></div></section>
+          {hintOpen && <section className="hint-card" role="status"><div><span className="hint-label">ПОДСКАЗКА {String(hintIndex + 1).padStart(2, "0")} · БЕЗ ЛИМИТА</span><strong>{level.execution === "movement" ? "Фрагмент команды для героя" : "Фрагмент решения"}</strong></div><code>{hintList[hintIndex]}</code><button onClick={showNextHint}>Следующий фрагмент →</button></section>}
 
           <section className="lab-grid">
-            <article className="editor-panel panel"><div className="panel-header"><div className="panel-title"><span className="panel-index">01</span><span>ТВОЁ РЕШЕНИЕ</span></div><span className="file-badge">solution.py</span></div><div className="editor-tip" role="status"><span className="tip-icon">⌘</span><span>{runtimeError && errorLine ? `Ошибка Python: проверь строку ${errorLine}.` : resultLine ? `Ответ не совпал. Проверь присваивание result в строке ${resultLine}; причина может быть и в другом месте.` : hasResult && !success ? "Ответ не совпал. Проверь вычисления и переменную result." : <>Измени код так, чтобы переменная <code>result</code> вернула правильный ответ.</>}</span></div><div className="editor-wrap"><div className="line-numbers" aria-hidden="true">{lineNumbers.map((line, index) => <div className={`${activeLine === index + 1 ? "active-line-number" : ""} ${errorLine === index + 1 || resultLine === index + 1 ? "error-line-number" : ""}`} key={`${line}-${index}`}>{line}</div>)}</div><div className="code-editor-surface"><HighlightedCode code={code} activeLine={activeLine} errorLine={errorLine || resultLine} /><textarea id="code-editor" ref={editorRef} value={code} onChange={(event) => updateCode(event.target.value)} onScroll={handleEditorScroll} onKeyDown={handleEditorKeyDown} spellCheck="false" aria-label="Редактор Python" /></div></div><div className="editor-footer"><span><i className="tiny-dot"></i> Python 3.11 <b className="editor-mode-label">SYNTAX LIVE</b></span><span>{code.length} символов</span></div></article>
+            <article className="editor-panel panel"><div className="panel-header"><div className="panel-title"><span className="panel-index">01</span><span>ТВОЙ КОД</span></div><span className="file-badge">solution.py</span></div><div className="editor-tip" role="status"><span className="tip-icon">⌘</span><span>{runtimeError && errorLine ? `Ошибка Python: проверь строку ${errorLine}.` : level.execution === "movement" ? "Напиши команды героя. Служебные функции появятся во время запуска." : resultLine ? `Ответ не совпал. Проверь присваивание result в строке ${resultLine}; причина может быть и в другом месте.` : hasResult && !success ? "Ответ не совпал. Проверь вычисления и переменную result." : <>Напиши решение сам. Нажми «Подсказка», если нужен фрагмент кода.</>}</span></div><div className="editor-wrap"><div className="line-numbers" aria-hidden="true">{lineNumbers.map((line, index) => <div className={`${activeLine === index + 1 ? "active-line-number" : ""} ${errorLine === index + 1 || resultLine === index + 1 ? "error-line-number" : ""}`} key={`${line}-${index}`}>{line}</div>)}</div><div className="code-editor-surface"><HighlightedCode code={code} activeLine={activeLine} errorLine={errorLine || resultLine} /><textarea id="code-editor" ref={editorRef} value={code} onChange={(event) => updateCode(event.target.value)} onScroll={handleEditorScroll} onKeyDown={handleEditorKeyDown} spellCheck="false" aria-label="Редактор Python" /></div></div><div className="editor-footer"><span><i className="tiny-dot"></i> Python 3.11 <b className="editor-mode-label">SYNTAX LIVE</b></span><span>{code.length} символов</span></div></article>
             <article className="input-panel panel"><div className="panel-header"><div className="panel-title"><span className="panel-index">02</span><span>ИСПОЛНЕНИЕ</span></div><span className={`live-label ${runtimeError ? "error-label" : ""}`}>{runtimeError ? "ERROR" : "LIVE"}</span></div><ExecutionStage level={level} trace={trace} traceIndex={traceIndex} isPlaying={isPlaying} hasResult={hasResult} success={success} runtimeError={runtimeError} errorLine={errorLine} result={result} code={code} /><div className="input-caption"><span>{level.inputType}</span><span>{runtimeError ? "агенты остановились на ошибке" : level.sceneType === "number" ? "числовые агенты выполняют код" : "человечки выполняют код"}</span></div></article>
           </section>
 
