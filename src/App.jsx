@@ -688,7 +688,8 @@ function ExecutionStage({ level, trace, traceIndex, isPlaying, hasResult, succes
   const hasError = Boolean(runtimeError);
   const routeMode = level.execution === "movement";
   const numericMode = level.sceneType === "number";
-  const shouldShowPath = routeMode || trace.length > 0;
+  // Клеточная карта нужна только для маршрутов; числовые агенты работают на чистой сцене.
+  const shouldShowPath = !numericMode && (routeMode || trace.length > 0);
   const visualCommands = routeMode ? level.expected : visualCommandsFor(level, Math.max(trace.length - 1, 1));
   const movement = trace[step]?.movement || (shouldShowPath ? { ...movementState(visualCommands.slice(0, step)), command: visualCommands[step - 1] || "start" } : { x: 0, y: 0, heading: 0, direction: "E", visited: [[0, 0]], command: "start" });
   const target = shouldShowPath ? movementState(visualCommands) : null;

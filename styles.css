@@ -268,6 +268,7 @@ kbd { color: #3f7775; font-size: 9px; border-left: 1px solid #62b1ab; padding-le
 .stage-number .stage-room { background: #101d24; }
 .stage-number .stage-room::before { inset: 0; background: linear-gradient(145deg, #18343a, #102129 72%); border-bottom: 0; }
 .stage-number .stage-room::after { bottom: -10px; height: 100%; opacity: .28; transform: none; background: linear-gradient(135deg, rgba(143,240,211,.08), transparent 55%); }
+.stage-number .stage-grid, .stage-number .route-board { display: none; }
 .stage-number.stage-has-actors .stage-shelf, .stage-number.stage-has-actors .stage-conveyor, .stage-number.stage-has-actors .stage-signal { display: none; }
 .stage-number .stage-actors { left: 26px; right: 87px; bottom: 38px; height: 135px; }
 .stage-number .stage-actor { min-width: 42px; }
