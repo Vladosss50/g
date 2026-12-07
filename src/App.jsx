@@ -356,6 +356,15 @@ function buildErrorTrace(level, message, errorLine, executionTrace = []) {
   ];
 }
 
+// Неверный ответ не указывает однозначно на ошибку; выделяем последнее присваивание result как место для проверки.
+function findResultLine(code) {
+  const lines = code.split("\n");
+  for (let index = lines.length - 1; index >= 0; index -= 1) {
+    if (/^\s*result\s*(?:=(?!=)|\+=|-=|\*=|\/=|%=)/.test(lines[index])) return index + 1;
+  }
+  return null;
+}
+
 function expectedFor(level) {
   return level.expected;
 }
@@ -474,6 +483,7 @@ function App() {
   const [success, setSuccess] = useState(false);
   const [runtimeError, setRuntimeError] = useState("");
   const [errorLine, setErrorLine] = useState(null);
+  const [resultLine, setResultLine] = useState(null);
   const [activeLine, setActiveLine] = useState(null);
   const [traceStatus, setTraceStatus] = useState("ожидание исполнения");
   const [traceTime, setTraceTime] = useState("-- ms");
@@ -552,6 +562,7 @@ function App() {
     setSuccess(false);
     setRuntimeError("");
     setErrorLine(null);
+    setResultLine(null);
     setActiveLine(null);
     setResult(null);
     setTraceStatus("ожидание исполнения");
@@ -604,6 +615,7 @@ function App() {
     setSuccess(passed);
     setRuntimeError(executionError);
     setErrorLine(executionErrorLine);
+    setResultLine(!executionError && !passed ? findResultLine(code) : null);
     const nextTrace = executionError ? buildErrorTrace(level, executionError, executionErrorLine, executionTrace) : buildTrace(level, nextResult, fallback, executionTrace);
     const initialTraceIndex = executionError ? nextTrace.length - 1 : 0;
     setTrace(nextTrace);
@@ -628,6 +640,7 @@ function App() {
     setCode(nextCode);
     setRuntimeError("");
     setErrorLine(null);
+    setResultLine(null);
     setActiveLine(null);
     setHasResult(false);
     setSuccess(false);
@@ -730,7 +743,7 @@ function App() {
           <section className="control-row"><div className="mode-switch" role="tablist" aria-label="Режим игры"><button className={`mode-button ${mode === "solve" ? "active" : ""}`} onClick={() => setMode("solve")} role="tab" aria-selected={mode === "solve"}>ОБУЧЕНИЕ</button><button className={`mode-button ${mode === "golf" ? "active" : ""}`} onClick={() => setMode("golf")} role="tab" aria-selected={mode === "golf"}>ГОЛЬФ <span>⌘</span></button></div><div className="control-actions"><button className="text-button" onClick={() => showToast(level.hint)}><span className="button-icon">✦</span> Подсказка</button><button className="text-button" onClick={resetLevel}><span className="button-icon">↺</span> Сбросить</button><button className="run-button" onClick={runCode} disabled={isRunning}><span className="play-icon">{isRunning ? "◌" : "▶"}</span> {isRunning ? "Проверяю…" : "Проверить решение"} <kbd>Ctrl ↵</kbd></button></div></section>
 
           <section className="lab-grid">
-            <article className="editor-panel panel"><div className="panel-header"><div className="panel-title"><span className="panel-index">01</span><span>ТВОЁ РЕШЕНИЕ</span></div><span className="file-badge">solution.py</span></div><div className="editor-tip"><span className="tip-icon">⌘</span><span>Измени код так, чтобы переменная <code>result</code> вернула правильный ответ.</span></div><div className="editor-wrap"><div className="line-numbers" aria-hidden="true">{lineNumbers.map((line, index) => <div className={`${activeLine === index + 1 ? "active-line-number" : ""} ${errorLine === index + 1 ? "error-line-number" : ""}`} key={`${line}-${index}`}>{line}</div>)}</div><div className="code-editor-surface"><HighlightedCode code={code} activeLine={activeLine} errorLine={errorLine} /><textarea id="code-editor" ref={editorRef} value={code} onChange={(event) => updateCode(event.target.value)} onScroll={handleEditorScroll} onKeyDown={handleEditorKeyDown} spellCheck="false" aria-label="Редактор Python" /></div></div><div className="editor-footer"><span><i className="tiny-dot"></i> Python 3.11 <b className="editor-mode-label">SYNTAX LIVE</b></span><span>{code.length} символов</span></div></article>
+            <article className="editor-panel panel"><div className="panel-header"><div className="panel-title"><span className="panel-index">01</span><span>ТВОЁ РЕШЕНИЕ</span></div><span className="file-badge">solution.py</span></div><div className="editor-tip" role="status"><span className="tip-icon">⌘</span><span>{runtimeError && errorLine ? `Ошибка Python: проверь строку ${errorLine}.` : resultLine ? `Ответ не совпал. Проверь присваивание result в строке ${resultLine}; причина может быть и в другом месте.` : hasResult && !success ? "Ответ не совпал. Проверь вычисления и переменную result." : <>Измени код так, чтобы переменная <code>result</code> вернула правильный ответ.</>}</span></div><div className="editor-wrap"><div className="line-numbers" aria-hidden="true">{lineNumbers.map((line, index) => <div className={`${activeLine === index + 1 ? "active-line-number" : ""} ${errorLine === index + 1 || resultLine === index + 1 ? "error-line-number" : ""}`} key={`${line}-${index}`}>{line}</div>)}</div><div className="code-editor-surface"><HighlightedCode code={code} activeLine={activeLine} errorLine={errorLine || resultLine} /><textarea id="code-editor" ref={editorRef} value={code} onChange={(event) => updateCode(event.target.value)} onScroll={handleEditorScroll} onKeyDown={handleEditorKeyDown} spellCheck="false" aria-label="Редактор Python" /></div></div><div className="editor-footer"><span><i className="tiny-dot"></i> Python 3.11 <b className="editor-mode-label">SYNTAX LIVE</b></span><span>{code.length} символов</span></div></article>
             <article className="input-panel panel"><div className="panel-header"><div className="panel-title"><span className="panel-index">02</span><span>ИСПОЛНЕНИЕ</span></div><span className={`live-label ${runtimeError ? "error-label" : ""}`}>{runtimeError ? "ERROR" : "LIVE"}</span></div><ExecutionStage level={level} trace={trace} traceIndex={traceIndex} isPlaying={isPlaying} hasResult={hasResult} success={success} runtimeError={runtimeError} errorLine={errorLine} /><div className="input-caption"><span>{level.inputType}</span><span>{runtimeError ? "человечек остановился" : "человечки выполняют код"}</span></div></article>
           </section>
 
