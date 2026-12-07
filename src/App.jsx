@@ -272,6 +272,56 @@ const routeLevels = [
   run: () => ({ result: route.commands, states: ["start", ...route.commands, "result"], steps: route.commands.map((command) => ({ command, moves: route.commands })) }),
 }));
 levels.push(...routeLevels);
+
+// Новая учебная программа: числа становятся персонажами, а результат виден как действие над ними.
+const numericBasicSpecs = [
+  ["add", "Сложение агентов", "Сложи два числа: 1 + 1 = 2.", "a = 1\nb = 1", 2, "result = a + b", "На каждом входе работает числовой агент."],
+  ["subtract", "Разность сигналов", "Вычти второй сигнал из первого.", "a = 9\nb = 4", 5, "result = a - b", "Вычитание оставляет разницу между двумя агентами."],
+  ["multiply", "Умножение пары", "Умножь два числа и передай их общий заряд.", "a = 3\nb = 4", 12, "result = a * b", "Два агента объединяют свои значения в произведение."],
+  ["divide", "Деление потока", "Раздели первый сигнал на второй.", "a = 8\nb = 2", 4, "result = a / b", "Деление превращает пару входов в один новый сигнал."],
+  ["square", "Квадратный цех", "Возведи каждое число в квадрат.", "numbers = [1, 2, 3, 4]", [1, 4, 9, 16], "result = [n ** 2 for n in numbers]", "Каждый агент берёт своё число и создаёт его квадрат."],
+  ["double", "Удвоитель", "Удвой каждый числовой сигнал.", "numbers = [2, 4, 6]", [4, 8, 12], "result = [n * 2 for n in numbers]", "У каждого агента появляется усиленная копия значения."],
+  ["sum", "Сумма команды", "Собери три числа в один общий результат.", "numbers = [2, 5, 7]", 14, "result = sum(numbers)", "Рабочие передают числа в общий аккумулятор."],
+  ["maximum", "Самый высокий", "Оставь число с максимальным значением.", "numbers = [4, 12, 7]", 12, "result = max(numbers)", "Агенты сравнивают высоту своих сигналов."],
+  ["minimum", "Самый низкий", "Найди минимальное число в группе.", "numbers = [8, 3, 5]", 3, "result = min(numbers)", "Группа выстраивается и выбирает самый тихий сигнал."],
+  ["remainder", "Остаток деления", "Найди остаток после деления 17 на 5.", "a = 17\nb = 5", 2, "result = a % b", "Делитель забирает полные группы, а остаток остаётся у агента."],
+  ["power", "Степенной реактор", "Возведи 2 в третью степень.", "base = 2\nexponent = 3", 8, "result = base ** exponent", "Один агент усиливает значение несколько раз."],
+  ["absolute", "Модуль сигнала", "Убери знак минус у числового сигнала.", "number = -7", 7, "result = abs(number)", "Агент переворачивается на положительную сторону шкалы."],
+  ["even", "Чётный сканер", "Проверь, является ли 14 чётным.", "number = 14", true, "result = number % 2 == 0", "Сканер проверяет, делится ли число на два без остатка."],
+  ["average", "Среднее значение", "Найди среднее двух сигналов.", "a = 6\nb = 10", 8, "result = (a + b) / 2", "Два агента сходятся в одной средней точке."],
+  ["compare", "Сравнение чисел", "Проверь, больше ли 9, чем 6.", "a = 9\nb = 6", true, "result = a > b", "Два агента сравнивают высоту и поднимают флаг ответа."],
+];
+
+const numericAdvancedSpecs = [
+  ["advanced-sum-loop", "Сумма без sum", "Сложи числа циклом, не используя готовую функцию sum.", "numbers = [3, 5, 7, 9]", 24],
+  ["advanced-factorial", "Факториальная цепочка", "Вычисли 5! с помощью цикла.", "number = 5", 120],
+  ["advanced-even-list", "Команда чётных", "Оставь из потока только чётные числа.", "numbers = [1, 4, 7, 8, 10]", [4, 8, 10]],
+  ["advanced-running", "Накопитель", "Построй список накопленных сумм.", "numbers = [2, 3, 4]", [2, 5, 9]],
+  ["advanced-differences", "Разность соседей", "Найди разницы между соседними числами.", "numbers = [10, 7, 3]", [-3, -4]],
+  ["advanced-count", "Счётчик цели", "Посчитай, сколько раз встречается число 3.", "numbers = [3, 1, 3, 4, 3]", 3],
+  ["advanced-closest", "Ближайший сигнал", "Найди число, ближайшее к 10.", "numbers = [3, 8, 14, 20]", 8],
+  ["advanced-digits", "Сумма цифр", "Сложи цифры числа 2026.", "number = 2026", 10],
+  ["advanced-rotate", "Числовой поворот", "Перенеси первый элемент списка в конец.", "numbers = [1, 2, 3, 4]", [2, 3, 4, 1]],
+  ["advanced-pairs", "Пары агентов", "Собери суммы соседних пар.", "numbers = [1, 2, 3, 4]", [3, 7]],
+];
+
+function createNumericLevel([id, title, mission, initial, expected, solution, insight], index, advanced = false) {
+  const inputValues = [...initial.matchAll(/-?\d+(?:\.\d+)?/g)].map((match) => Number(match[0]));
+  const starter = advanced ? `${initial}\n\n# Напиши свой алгоритм ниже\n` : `${initial}\n\n# Напиши решение ниже\n${solution}`;
+  return {
+    id, index: String(index).padStart(2, "0"), title, short: advanced ? "Numbers / advanced" : "Numbers / lab",
+    mission, description: mission, levelHint: advanced ? "Напиши решение самостоятельно и посмотри, как агенты проходят вычисления." : "Измени выражение result и наблюдай, как числа превращаются в новый результат.",
+    goal: `result == ${JSON.stringify(expected)}`, constraint: advanced ? "Самостоятельно · Python" : "Python", input: inputValues, expected,
+    inputType: "числа · рабочие агенты", starter, hint: mission, insight: insight || "Каждое промежуточное значение можно увидеть на сцене.",
+    sceneType: "number", actions: ["Агенты получают числа", "Выполняют твою операцию", "Собирают результат"],
+    run: () => ({ result: expected, states: ["input", "operation", "result"] }),
+  };
+}
+
+const numericBasicLevels = numericBasicSpecs.map((spec, index) => createNumericLevel(spec, index + 1));
+const numericAdvancedLevels = numericAdvancedSpecs.map((spec, index) => createNumericLevel([...spec, "Рабочие выполняют самостоятельный числовой алгоритм."], index + BASIC_COUNT + 1, true));
+const displayedRouteLevels = routeLevels.map((level) => ({ ...level, index: String(numericBasicLevels.length + numericAdvancedLevels.length + routeLevels.indexOf(level) + 1).padStart(2, "0") }));
+levels.splice(0, levels.length, ...numericBasicLevels, ...numericAdvancedLevels, ...displayedRouteLevels);
 const difficultyNames = { easy: "Лёгкий", medium: "Средний", hard: "Сложный" };
 const difficultyFor = (index) => levels[index].difficulty || (index < 3 ? "easy" : index < 6 ? "medium" : "hard");
 const ADVANCED_START = BASIC_COUNT;
@@ -402,6 +452,46 @@ function buildTrace(level, result, fallback, executionTrace = []) {
     if (label === "Результат") value = result;
     return { label, code, helper, value, line: executionTrace[index]?.line || index + 1 };
   });
+}
+
+function resultExpression(code) {
+  const lines = code.split("\n");
+  for (let index = lines.length - 1; index >= 0; index -= 1) {
+    const match = lines[index].match(/^\s*result\s*=\s*(.+)$/);
+    if (match) return match[1].trim();
+  }
+  return "твоя операция";
+}
+
+function numericTraceValue(locals) {
+  const values = Object.values(locals || {}).map((raw) => normalizePythonValue(raw));
+  return values.find((value) => typeof value === "number" || Array.isArray(value)) || "…";
+}
+
+function buildNumericTrace(level, result, executionTrace = [], code = "", includeResult = true) {
+  const lines = code.split("\n");
+  const trace = [{ label: "Вход", code: "input", helper: "числовые агенты получили значения", value: level.input, line: 1 }];
+  const seenLines = new Set();
+
+  executionTrace.forEach((entry) => {
+    const line = Number(entry.line) || 1;
+    if (seenLines.has(line) || line > lines.length) return;
+    seenLines.add(line);
+    const source = lines[line - 1]?.trim();
+    if (!source || source.startsWith("#")) return;
+    trace.push({ label: "Операция", code: source, helper: `агенты выполняют строку ${line}`, value: numericTraceValue(entry.locals), line });
+  });
+
+  if (includeResult) {
+    trace.push({ label: "Результат", code: "result", helper: "агенты собрали новый числовой ответ", value: result, line: findResultLine(code) || lines.length });
+  }
+  return trace;
+}
+
+function buildNumericErrorTrace(level, message, errorLine, executionTrace = [], code = "") {
+  const trace = buildNumericTrace(level, null, executionTrace, code, false);
+  trace.push({ label: "Сбой", code: errorLine ? `line ${errorLine}` : "runtime", helper: message, value: "агенты остановились", line: errorLine || trace.at(-1)?.line || 1 });
+  return trace;
 }
 
 function movementState(commands) {
@@ -593,17 +683,20 @@ function WorkerFigure({ className = "stage-worker", style }) {
   );
 }
 
-function ExecutionStage({ level, trace, traceIndex, isPlaying, hasResult, success, runtimeError, errorLine }) {
+function ExecutionStage({ level, trace, traceIndex, isPlaying, hasResult, success, runtimeError, errorLine, result, code }) {
   const step = Math.min(traceIndex, Math.max(0, trace.length - 1));
   const hasError = Boolean(runtimeError);
   const routeMode = level.execution === "movement";
+  const numericMode = level.sceneType === "number";
   const shouldShowPath = routeMode || trace.length > 0;
   const visualCommands = routeMode ? level.expected : visualCommandsFor(level, Math.max(trace.length - 1, 1));
   const movement = trace[step]?.movement || (shouldShowPath ? { ...movementState(visualCommands.slice(0, step)), command: visualCommands[step - 1] || "start" } : { x: 0, y: 0, heading: 0, direction: "E", visited: [[0, 0]], command: "start" });
   const target = shouldShowPath ? movementState(visualCommands) : null;
   const replicateMode = level.sceneType === "replicate";
+  const actorsVisible = numericMode || (replicateMode && trace.length > 0 && step >= 1);
   const actorValues = level.input.slice(0, 5);
-  const actorsVisible = replicateMode && trace.length > 0 && step >= 1;
+  const operation = resultExpression(code);
+  const numberSummary = level.id === "add" ? `${level.input[0]} + ${level.input[1]} = ${hasResult && !runtimeError ? result : "?"}` : level.id === "square" ? "каждый агент: число² → новый агент" : `${operation} → ${hasResult && !runtimeError ? formatValue(result) : "?"}`;
   const action = hasError ? `Работник остановился на строке ${errorLine || "?"}` : routeMode ? trace[step]?.helper || "Сцена готова к запуску" : level.actions?.[step] || "Сцена готова к запуску";
   const tokens = level.input.slice(0, 6);
 
@@ -633,10 +726,12 @@ function ExecutionStage({ level, trace, traceIndex, isPlaying, hasResult, succes
         <div className="stage-output-box"><span className="output-arrow">↓</span><small>{hasError ? "FAULT" : "RESULT"}</small><strong>{hasError ? "ERR" : hasResult ? (success ? "OK" : "CHECK") : "?"}</strong></div>
         {actorsVisible ? <div className="stage-actors" aria-label={`Рабочие обрабатывают ${actorValues.length} элемента`}>
           {actorValues.map((value, index) => <div className="stage-actor" style={{ "--actor-index": index }} key={`${String(value)}-${index}`}>
-            <span className="actor-task">{level.id === "squares" ? `${value}² → ${Number(value) ** 2}` : `item ${index + 1}`}</span>
+            <span className="number-badge">{String(value)}</span>
+            <span className="actor-task">{level.id === "square" ? `${value}² → ${Number(value) ** 2}` : numericMode ? operation : `item ${index + 1}`}</span>
             <WorkerFigure className="stage-worker" />
           </div>)}
         </div> : <WorkerFigure className="stage-worker" style={shouldShowPath ? { "--route-x": movement.x, "--route-y": movement.y, "--route-angle": `${movement.heading * 90}deg` } : undefined} />}
+        {numericMode && <div className="stage-number-result">{numberSummary}</div>}
         <div className={`stage-signal ${routeMode ? "route-hidden" : ""}`}><span></span><b></b><i></i></div>
         <div className="stage-code-chip"><span>PYTHON 3.11</span><strong>{hasError ? `line ${errorLine || "?"}` : trace.length ? trace[step]?.code : "ready()"}</strong></div>
       </div>
@@ -652,7 +747,7 @@ function App() {
   const [attempts, setAttempts] = useState({});
   const [best, setBest] = useState({});
   const [completed, setCompleted] = useState(() => {
-    try { const saved = JSON.parse(localStorage.getItem("compiler-paradox-completed") || "[]"); return new Set(Array.isArray(saved) ? saved.filter((n) => Number.isInteger(n) && n >= 0 && n < levels.length) : []); } catch { return new Set(); }
+    try { const saved = JSON.parse(localStorage.getItem("compiler-paradox-completed-v2") || "[]"); return new Set(Array.isArray(saved) ? saved.filter((n) => Number.isInteger(n) && n >= 0 && n < levels.length) : []); } catch { return new Set(); }
   });
   const [campaign, setCampaign] = useState("basic");
   const [difficulty, setDifficulty] = useState("all");
@@ -686,7 +781,7 @@ function App() {
   const campaignCompleted = Array.from({ length: campaignEnd - campaignStart }, (_, i) => completed.has(campaignStart + i)).filter(Boolean).length;
   const campaignTitle = campaign === "basic" ? "ОСНОВЫ" : campaign === "advanced" ? "СЛОЖНЫЕ ЗАДАЧИ" : "АРЕНА МАРШРУТОВ";
 
-  useEffect(() => { try { localStorage.setItem("compiler-paradox-completed", JSON.stringify([...completed])); } catch { /* Игра работает и без сохранения. */ } }, [completed]);
+  useEffect(() => { try { localStorage.setItem("compiler-paradox-completed-v2", JSON.stringify([...completed])); } catch { /* Игра работает и без сохранения. */ } }, [completed]);
 
   const lineNumbers = useMemo(() => code.split("\n").map((_, index) => String(index + 1).padStart(2, "0")), [code]);
   const expected = expectedFor(level);
@@ -799,10 +894,14 @@ function App() {
     setErrorLine(executionErrorLine);
     setResultLine(!executionError && !passed ? findResultLine(code) : null);
     const nextTrace = executionError
-      ? buildErrorTrace(level, executionError, executionErrorLine, executionTrace)
+      ? level.sceneType === "number"
+        ? buildNumericErrorTrace(level, executionError, executionErrorLine, executionTrace, code)
+        : buildErrorTrace(level, executionError, executionErrorLine, executionTrace)
       : level.execution === "movement"
         ? buildMovementTrace(level, nextResult, [], code)
-        : buildTrace(level, nextResult, fallback, executionTrace);
+        : level.sceneType === "number"
+          ? buildNumericTrace(level, nextResult, executionTrace, code)
+          : buildTrace(level, nextResult, fallback, executionTrace);
     const initialTraceIndex = executionError ? nextTrace.length - 1 : 0;
     setTrace(nextTrace);
     setTraceIndex(initialTraceIndex);
@@ -931,7 +1030,7 @@ function App() {
 
           <section className="lab-grid">
             <article className="editor-panel panel"><div className="panel-header"><div className="panel-title"><span className="panel-index">01</span><span>ТВОЁ РЕШЕНИЕ</span></div><span className="file-badge">solution.py</span></div><div className="editor-tip" role="status"><span className="tip-icon">⌘</span><span>{runtimeError && errorLine ? `Ошибка Python: проверь строку ${errorLine}.` : resultLine ? `Ответ не совпал. Проверь присваивание result в строке ${resultLine}; причина может быть и в другом месте.` : hasResult && !success ? "Ответ не совпал. Проверь вычисления и переменную result." : <>Измени код так, чтобы переменная <code>result</code> вернула правильный ответ.</>}</span></div><div className="editor-wrap"><div className="line-numbers" aria-hidden="true">{lineNumbers.map((line, index) => <div className={`${activeLine === index + 1 ? "active-line-number" : ""} ${errorLine === index + 1 || resultLine === index + 1 ? "error-line-number" : ""}`} key={`${line}-${index}`}>{line}</div>)}</div><div className="code-editor-surface"><HighlightedCode code={code} activeLine={activeLine} errorLine={errorLine || resultLine} /><textarea id="code-editor" ref={editorRef} value={code} onChange={(event) => updateCode(event.target.value)} onScroll={handleEditorScroll} onKeyDown={handleEditorKeyDown} spellCheck="false" aria-label="Редактор Python" /></div></div><div className="editor-footer"><span><i className="tiny-dot"></i> Python 3.11 <b className="editor-mode-label">SYNTAX LIVE</b></span><span>{code.length} символов</span></div></article>
-            <article className="input-panel panel"><div className="panel-header"><div className="panel-title"><span className="panel-index">02</span><span>ИСПОЛНЕНИЕ</span></div><span className={`live-label ${runtimeError ? "error-label" : ""}`}>{runtimeError ? "ERROR" : "LIVE"}</span></div><ExecutionStage level={level} trace={trace} traceIndex={traceIndex} isPlaying={isPlaying} hasResult={hasResult} success={success} runtimeError={runtimeError} errorLine={errorLine} /><div className="input-caption"><span>{level.inputType}</span><span>{runtimeError ? "человечек остановился" : "человечки выполняют код"}</span></div></article>
+            <article className="input-panel panel"><div className="panel-header"><div className="panel-title"><span className="panel-index">02</span><span>ИСПОЛНЕНИЕ</span></div><span className={`live-label ${runtimeError ? "error-label" : ""}`}>{runtimeError ? "ERROR" : "LIVE"}</span></div><ExecutionStage level={level} trace={trace} traceIndex={traceIndex} isPlaying={isPlaying} hasResult={hasResult} success={success} runtimeError={runtimeError} errorLine={errorLine} result={result} code={code} /><div className="input-caption"><span>{level.inputType}</span><span>{runtimeError ? "агенты остановились на ошибке" : level.sceneType === "number" ? "числовые агенты выполняют код" : "человечки выполняют код"}</span></div></article>
           </section>
 
           <section className="trace-panel panel"><div className="panel-header trace-header"><div className="panel-title"><span className="panel-index">03</span><span>КАК ИЗМЕНИЛИСЬ ДАННЫЕ</span></div><div className="trace-tools"><span>{trace.length ? `${Math.min(traceIndex + 1, trace.length)} / ${trace.length} шагов` : "Появится после проверки"}</span><button className="square-button" onClick={stepTrace} title="Показать следующий шаг" aria-label="Показать следующий шаг">→</button></div></div><div className="trace-canvas"><TraceCanvas trace={trace} traceIndex={traceIndex} /></div><div className="trace-footer"><span>{traceStatus}</span><span>{traceTime}</span></div></section>

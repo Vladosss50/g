@@ -265,6 +265,19 @@ kbd { color: #3f7775; font-size: 9px; border-left: 1px solid #62b1ab; padding-le
 .stage-replicate .stage-window span { background: var(--yellow); box-shadow: 0 0 10px var(--yellow); }
 .stage-replicate .stage-output-box { border-color: rgba(248,204,104,.7); }
 .stage-replicate .stage-output-box strong { color: var(--yellow); }
+.stage-number .stage-room { background: #101d24; }
+.stage-number .stage-room::before { inset: 0; background: linear-gradient(145deg, #18343a, #102129 72%); border-bottom: 0; }
+.stage-number .stage-room::after { bottom: -10px; height: 100%; opacity: .28; transform: none; background: linear-gradient(135deg, rgba(143,240,211,.08), transparent 55%); }
+.stage-number.stage-has-actors .stage-shelf, .stage-number.stage-has-actors .stage-conveyor, .stage-number.stage-has-actors .stage-signal { display: none; }
+.stage-number .stage-actors { left: 26px; right: 87px; bottom: 38px; height: 135px; }
+.stage-number .stage-actor { min-width: 42px; }
+.stage-number .number-badge { position: absolute; left: 50%; top: 28px; transform: translateX(-50%); z-index: 2; min-width: 25px; padding: 4px 5px; color: #102323; background: var(--cyan); font: 700 11px var(--mono); text-align: center; border: 1px solid rgba(255,255,255,.24); }
+.stage-number .actor-task { top: 0; max-width: 96px; overflow: hidden; text-overflow: ellipsis; }
+.stage-number .stage-actors .stage-worker { bottom: 0; }
+.stage-number .stage-number-result { position: absolute; left: 50%; bottom: 13px; z-index: 7; max-width: 190px; transform: translateX(-50%); padding: 5px 8px; color: var(--yellow); background: rgba(8,14,18,.9); border: 1px solid rgba(248,204,104,.55); font: 9px var(--mono); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stage-number.is-success .number-badge { background: var(--green); }
+.stage-number.is-error .number-badge { background: var(--red); }
+.stage-number.is-error .stage-number-result { color: var(--red); border-color: rgba(255,120,110,.65); }
 .stage-filter .stage-actors { right: 90px; }
 .stage-filter .stage-actor:nth-child(n+4) { opacity: .35; filter: saturate(.3); }
 @keyframes actor-arrive { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
