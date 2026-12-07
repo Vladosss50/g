@@ -470,6 +470,30 @@ function buildMovementTrace(level, result, executionSteps = [], code = "") {
   return trace;
 }
 
+// Небольшие маршруты объясняют смысл обычных задач: рабочий не просто идёт, а проходит свою операционную схему.
+const visualRoutePatterns = {
+  reverse: ["forward", "forward", "right"],
+  anagram: ["forward", "left", "forward", "right"],
+  search: ["forward", "forward"],
+  sum: ["forward", "forward", "forward"],
+  filter: ["forward", "right", "forward"],
+  unique: ["forward", "left", "forward"],
+  peak: ["forward", "forward", "right"],
+  counter: ["forward", "left", "left"],
+  sort: ["forward", "right", "forward"],
+  length: ["forward", "forward"],
+  minimum: ["forward", "left", "forward"],
+  squares: ["forward", "forward", "right"],
+  palindrome: ["forward", "left", "forward"],
+  frequency: ["forward", "right", "left", "forward"],
+  flatten: ["forward", "forward", "right", "forward"],
+};
+
+function visualCommandsFor(level, count) {
+  const pattern = visualRoutePatterns[level.id] || ["forward", "right", "forward", "left"];
+  return Array.from({ length: count }, (_, index) => pattern[index % pattern.length]);
+}
+
 function buildErrorTrace(level, message, errorLine, executionTrace = []) {
   return [
     { label: "Вход", code: "input", helper: "данные загружены", value: level.input, line: executionTrace[0]?.line || 1 },
@@ -558,19 +582,21 @@ function ExecutionStage({ level, trace, traceIndex, isPlaying, hasResult, succes
   const step = Math.min(traceIndex, Math.max(0, trace.length - 1));
   const hasError = Boolean(runtimeError);
   const routeMode = level.execution === "movement";
-  const movement = trace[step]?.movement || { x: 0, y: 0, heading: 0, direction: "E", visited: [[0, 0]], command: "start" };
-  const target = routeMode ? movementState(level.expected) : null;
+  const shouldShowPath = routeMode || trace.length > 0;
+  const visualCommands = routeMode ? level.expected : visualCommandsFor(level, Math.max(trace.length - 1, 1));
+  const movement = trace[step]?.movement || (shouldShowPath ? { ...movementState(visualCommands.slice(0, step)), command: visualCommands[step - 1] || "start" } : { x: 0, y: 0, heading: 0, direction: "E", visited: [[0, 0]], command: "start" });
+  const target = shouldShowPath ? movementState(visualCommands) : null;
   const action = hasError ? `Работник остановился на строке ${errorLine || "?"}` : routeMode ? trace[step]?.helper || "Сцена готова к запуску" : level.actions?.[step] || "Сцена готова к запуску";
   const tokens = level.input.slice(0, 6);
 
   return (
-    <div className={`execution-stage stage-${level.id} ${routeMode ? "stage-route" : ""} stage-step-${step} ${isPlaying ? "is-playing" : ""} ${hasError ? "is-error" : hasResult ? (success ? "is-success" : "is-check") : ""}`}>
+    <div className={`execution-stage stage-${level.id} ${routeMode ? "stage-route" : ""} ${shouldShowPath ? "stage-show-path" : ""} stage-step-${step} ${isPlaying ? "is-playing" : ""} ${hasError ? "is-error" : hasResult ? (success ? "is-success" : "is-check") : ""}`}>
       <div className="stage-toolbar">
         <div><span className="stage-live-dot"></span><strong>{hasError ? "СЦЕНА ОСТАНОВЛЕНА" : "ЖИВАЯ СЦЕНА"}</strong></div>
         <span>{hasError ? "ERROR" : trace.length ? `ШАГ ${String(step + 1).padStart(2, "0")} / ${trace.length}` : "ОЖИДАНИЕ"}</span>
       </div>
       <div className="stage-room" aria-label={routeMode ? "Клеточная карта маршрута рабочего" : "Визуализация выполнения Python"}>
-        {routeMode ? <div className="route-board" aria-hidden="true">
+        {shouldShowPath ? <div className="route-board" aria-hidden="true">
           {Array.from({ length: 45 }, (_, index) => {
             const x = index % 9 - 4;
             const y = 2 - Math.floor(index / 9);
@@ -591,7 +617,7 @@ function ExecutionStage({ level, trace, traceIndex, isPlaying, hasResult, succes
         <div className={`stage-signal ${routeMode ? "route-hidden" : ""}`}><span></span><b></b><i></i></div>
         <div className="stage-code-chip"><span>PYTHON 3.11</span><strong>{hasError ? `line ${errorLine || "?"}` : trace.length ? trace[step]?.code : "ready()"}</strong></div>
       </div>
-      <div className="stage-caption"><span>{action}</span><small>{hasError ? runtimeError : routeMode ? `команда: ${movement.command || "ожидание"} · направление ${movement.direction}` : hasResult ? (success ? "Ответ совпал с целью" : "Проверь результат") : "Запусти решение, чтобы начать"}</small></div>
+      <div className="stage-caption"><span>{action}</span><small>{hasError ? runtimeError : shouldShowPath ? `команда: ${movement.command || "ожидание"} · направление ${movement.direction}` : hasResult ? (success ? "Ответ совпал с целью" : "Проверь результат") : "Запусти решение, чтобы начать"}</small></div>
     </div>
   );
 }
