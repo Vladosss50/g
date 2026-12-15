@@ -490,4 +490,46 @@ dialog p { color: var(--muted); font-size: 13px; line-height: 1.6; }
 .victory-loot div span { color:#8ff0d3; font-size:27px; }.victory-loot small { color:#c8b99a; }
 .victory-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; }.victory-actions button { padding:12px 18px; border:1px solid #9a845e; background:#3b4034; color:#fff5da; cursor:pointer; }.victory-actions .victory-next { background:#31785e; border-color:#8ff0d3; }
 @media (prefers-reduced-motion: reduce) { .stage-show-path.hero-fallen .stage-worker { animation-duration:.01ms; } }
+
+/* Интерфейс экспедиции: спокойные поверхности вокруг карты и сцены. */
+:root { --bg:#161513; --panel:#211f1b; --panel-soft:#292722; --panel-bright:#343129; --line:rgba(239,233,222,.14); --text:#f2ece0; --muted:#b8b0a2; --cyan:#d3ba86; --cyan-dim:#a68c5d; --coral:#e4a67d; --yellow:#e4c37b; --green:#a9c68f; --red:#f08c7e; }
+.topbar { height:64px; padding:0 32px; background:#1b1a17; backdrop-filter:none; }
+.brand { letter-spacing:0; }.brand b { font-size:13px; line-height:16px; }.brand small { font-size:10px; letter-spacing:.04em; }.brand-mark { color:#d3ba86; }
+.engine-pill, .eyebrow, .kicker, .panel-title, .rail-heading, .stats-heading, .map-topline, .map-kicker, .map-progress span, .meta-label { letter-spacing:0; text-transform:none; }
+.engine-pill i, .tiny-dot, .signal-dot, .pulse, .stage-live-dot { box-shadow:none; }
+.workspace { grid-template-columns:210px minmax(0,1fr) 184px; gap:24px; padding:32px; }
+.level-rail { padding-right:16px; }.level-button { padding:12px 8px; border-radius:6px; }.level-button.active { background:#363128; border-color:#76694e; }.level-button small { font-size:11px; }
+h1 { letter-spacing:-.02em; line-height:1.12; font-weight:500; }.level-intro { padding-bottom:24px; }.mission-line { line-height:1.5!important; }
+.how-to-play { margin-top:24px; border-radius:8px; overflow:hidden; }.how-to-title,.how-step { padding:16px; min-height:80px; }.how-to-title small,.how-step small { font-size:11px; line-height:1.5; }
+.campaign-controls,.world-switcher,.hero-picker { gap:8px; }.campaign-controls button,.world-switcher button,.hero-picker button,.playback-controls button,.playback-controls select { min-height:40px; padding:8px 12px; border-radius:6px; background:#292722; border:1px solid #504b40; color:#f2ece0; }
+.world-switcher button[aria-pressed="true"],.hero-picker button[aria-pressed="true"],.campaign-controls button.selected { background:#453d2d; border-color:#d3ba86; color:#fff2d6; }
+.world-switcher button span,.hero-picker strong { color:#d3ba86; font-size:12px; letter-spacing:0; }
+.control-row { gap:16px; padding:20px 0; }.run-button { min-height:44px; padding:12px 20px; border-radius:6px; background:#d3ba86; color:#211b11; font-size:12px; }.run-button:hover:not(:disabled) { transform:none; background:#e8d3a7; }
+.panel { border-radius:8px; box-shadow:none; overflow:hidden; }.panel-header { min-height:48px; padding:0 16px; }.panel-title,.file-badge,.live-label,.editor-tip,.editor-footer,.trace-footer,.input-caption { font-size:11px; }
+.editor-tip { padding:12px 16px; background:#292722; }.editor-wrap { background:#171a19; }.code-highlight,#code-editor { font-size:13px; }.syntax-comment { font-style:normal; color:#a7aca0; }
+.command-guide { padding:16px; border-radius:8px; background:#292722; border-color:#514b3e; }.command-detail { border-radius:6px; background:#e7dbc3; }.command-tabs button { border-radius:6px; }
+.map-screen { padding:32px; }.map-topline { font-size:11px; }.map-header { gap:24px; padding:32px 0 24px; }.map-header h1 { font-size:clamp(36px,4vw,56px); }.map-header p:not(.map-kicker) { font-size:15px; line-height:1.5; }.map-progress { min-width:180px; }.map-progress strong { font-variant-numeric:tabular-nums; }
+.hero-picker { margin:16px 0 24px; }.hero-picker strong { margin-right:8px; }.hero-preview { margin-left:auto; font-size:13px; }
+.map-canvas { border:4px solid #5f5543; border-radius:8px; outline:none; box-shadow:none; }.map-canvas::after { background:none; }.map-level-node { width:112px; min-height:68px; border:1px solid #b3a482; border-radius:6px; background:#252a24; box-shadow:0 4px 8px #0005; }.map-level-node:hover,.map-level-node:focus-visible { transform:translate(-50%,-50%); background:#414637; border-color:#eee0b8; }.map-level-node:focus-visible { outline:2px solid #f4dba4; outline-offset:3px; }.map-level-node small { font:11px/1.3 var(--sans); color:#f4ead5; }.map-level-node strong { font-size:12px; }.map-character-marker,.node-pulse { animation:none; text-shadow:none; box-shadow:none; }
+.map-lava span,.map-crystal-cluster,.map-ruin i,.dungeon-torch { text-shadow:none; box-shadow:none; }.map-footer { font-size:12px; }.map-footer small { margin-left:12px; }
+.stage-toolbar,.stage-caption { font-size:11px; }.stage-room { border-radius:0; }.stage-adventure .adventure-crystal,.stage-adventure .adventure-portal { text-shadow:none; animation:none; }
+.victory-dialog { background:#26231e; border-color:#8b7958; box-shadow:0 16px 48px #0009; }.victory-dialog h2 { font-weight:500; }.victory-actions button { border-radius:6px; }
+@media (max-width:1050px) { .workspace { grid-template-columns:180px minmax(0,1fr); }.stats-column { display:none; } }
+@media (max-width:720px) { .topbar { padding:0 16px; }.workspace { display:block; padding:20px 16px 40px; }.map-screen { padding:20px 16px 32px; }.map-header { display:block; padding:24px 0 16px; }.map-header h1 { font-size:36px; }.hero-preview { margin-left:0; width:100%; }.map-canvas { min-height:500px; }.map-level-node { width:82px; min-height:64px; left:clamp(42px,var(--map-x),calc(100% - 42px)); }.map-level-node small { font-size:11px; }.map-footer small { display:block; margin:4px 0 0; }.control-actions { flex-wrap:wrap; }.trace-header { flex-wrap:wrap; gap:8px; padding:12px 16px; } }
+
+.view-switcher { display:flex; gap:8px; margin-bottom:16px; }
+.view-switcher button { min-height:40px; padding:8px 16px; border:1px solid #625b4d; border-radius:6px; background:#292722; color:#f2ece0; }
+.view-switcher button[aria-pressed="true"] { background:#54452f; border-color:#d3ba86; }
+.workspace-scene-view { display:block; width:min(1800px,100%); padding:20px 24px 32px; }
+.workspace-scene-view .level-rail,.workspace-scene-view .stats-column,.workspace-scene-view .how-to-play,.workspace-scene-view .campaign-controls,.workspace-scene-view .command-guide,.workspace-scene-view .trace-panel,.workspace-scene-view .bottom-grid,.workspace-scene-view .mode-switch { display:none; }
+.workspace-scene-view .level-intro { padding:0 0 12px; }.workspace-scene-view .level-intro h1 { font-size:24px; margin:6px 0; }.workspace-scene-view .level-intro p:not(.mission-line),.workspace-scene-view .level-meta { display:none; }
+.workspace-scene-view .control-row { padding:12px 0; justify-content:flex-end; }.workspace-scene-view .lab-grid { grid-template-columns:minmax(0,2fr) minmax(300px,1fr); align-items:stretch; }
+.workspace-scene-view .input-panel { grid-column:1; grid-row:1; }.workspace-scene-view .editor-panel { grid-column:2; grid-row:1; display:flex; flex-direction:column; }.workspace-scene-view .editor-wrap,.workspace-scene-view .code-editor-surface { flex:1; min-height:400px; }
+.workspace-scene-view .stage-room { height:clamp(420px,58vh,640px); }.workspace-scene-view .adventure-map { transform:none; }
+.workspace-scene-view .adventure-tile { left:calc(50% - 216px + var(--cell-x) * 48px); bottom:calc(50% - 18px + var(--cell-y) * 36px); width:46px; height:35px; }
+.workspace-scene-view .adventure-path-node { left:calc(50% - 216px + var(--cell-x) * 48px + 20px); bottom:calc(50% - 18px + var(--cell-y) * 36px + 14px); }
+.workspace-scene-view .adventure-crystal { left:calc(50% - 216px + var(--target-x) * 48px); bottom:calc(50% - 18px + var(--target-y) * 36px); width:46px; height:35px; }
+.workspace-scene-view .adventure-portal { left:calc(50% - 216px + var(--cell-x) * 48px); bottom:calc(50% - 18px + var(--cell-y) * 36px); width:46px; height:35px; }
+.workspace-scene-view .stage-show-path .stage-worker,.workspace-scene-view .stage-show-path.is-error .stage-worker { left:calc(50% - 210px + var(--route-x) * 48px); bottom:calc(50% - 3px + var(--route-y) * 36px); }
+@media (max-width:800px) { .workspace-scene-view { padding:16px; }.workspace-scene-view .lab-grid { display:flex; flex-direction:column; }.workspace-scene-view .input-panel { order:0; }.workspace-scene-view .editor-panel { order:1; }.workspace-scene-view .stage-room { height:360px; }.workspace-scene-view .editor-wrap,.workspace-scene-view .code-editor-surface { min-height:220px; }.workspace-scene-view .adventure-map { transform:scale(.72); }.workspace-scene-view .stage-show-path .stage-worker,.workspace-scene-view .stage-show-path.is-error .stage-worker { left:calc(50% - 155px + var(--route-x) * 34.56px); bottom:calc(50% - 2px + var(--route-y) * 25.92px); } }
 @media (max-width:720px) { .map-canvas { border-width:5px; } .landscape-tower { width:17%; } .landscape-gate { width:16%; left:42%; } .map-level-node small { font-size:8px; } }
