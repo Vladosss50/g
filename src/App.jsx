@@ -787,7 +787,7 @@ function ExecutionStage({ level, trace, traceIndex, isPlaying, hasResult, succes
         <span>{hasError ? "ERROR" : trace.length ? `ШАГ ${String(step + 1).padStart(2, "0")} / ${trace.length}` : "ОЖИДАНИЕ"}</span>
       </div>
       <div className="stage-room" aria-label={routeMode ? "Клеточная карта маршрута рабочего" : "Визуализация выполнения Python"}>
-        {adventureMode && <div className="dungeon-decor" aria-hidden="true"><span className="dungeon-arch"></span><span className="dungeon-torch torch-left">✦</span><span className="dungeon-torch torch-right">✦</span><span className="dungeon-banner">✧</span></div>}
+        {adventureMode && <div className="dungeon-decor" aria-hidden="true"><span className="dungeon-arch"></span><span className="dungeon-torch torch-left">✦</span><span className="dungeon-torch torch-right">✦</span><span className="dungeon-banner">✧</span><span className="dungeon-column column-left"></span><span className="dungeon-column column-right"></span><span className="dungeon-crates"><i></i><i></i></span><span className="dungeon-vines"></span><span className="dungeon-stones"><i></i><i></i><i></i></span></div>}
         {shouldShowPath ? adventureMode ? <div className="adventure-map" aria-hidden="true">
           {Array.from({ length: 45 }, (_, index) => {
             const x = index % 9 - 4;
