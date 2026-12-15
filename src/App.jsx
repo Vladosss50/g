@@ -485,11 +485,11 @@ function highlightPythonLine(line) {
   return tokens;
 }
 
-function HighlightedCode({ code, activeLine, errorLine }) {
+function HighlightedCode({ code, activeLine, errorLine, issueLines = [] }) {
   return (
     <pre className="code-highlight" aria-hidden="true">
       {code.split("\n").map((line, index) => (
-        <span className={`code-highlight-line ${activeLine === index + 1 ? "active-line" : ""} ${errorLine === index + 1 ? "error-line" : ""}`} key={`${index}-${line}`}>
+        <span className={`code-highlight-line ${activeLine === index + 1 ? "active-line" : ""} ${errorLine === index + 1 || issueLines.includes(index + 1) ? "error-line" : ""}`} key={`${index}-${line}`}>
           {highlightPythonLine(line).map((token, tokenIndex) => <span className={token.className} key={`${index}-${tokenIndex}`}>{token.text}</span>)}
           {index < code.split("\n").length - 1 ? "\n" : ""}
         </span>
@@ -852,7 +852,7 @@ function ExpeditionMap({ levels, completed, activeIndex, onSelectLevel, worldInd
         <div className="map-progress"><span>ПРОГРЕСС МИРА</span><strong>{completedCount} / {world.end - world.start}</strong><div><i style={{ width: `${(completedCount / (world.end - world.start)) * 100}%` }} /></div></div>
       </header>
       <nav className="world-switcher" aria-label="Выбор мира">{worlds.map((item, index) => <button key={item.name} aria-pressed={worldIndex === index} onClick={() => setWorldIndex(index)}><span>0{index + 1}</span> {item.name}</button>)}</nav>
-      <div className="hero-picker"><strong>ВЫБЕРИ ГЕРОЯ</strong><div>{heroes.map((item) => <button key={item.id} aria-pressed={hero === item.id} onClick={() => setHero(item.id)}><span style={{ color: item.color }}>◆</span> {item.name}</button>)}</div></div>
+      <div className="hero-picker"><strong>ВЫБЕРИ ГЕРОЯ</strong><div>{heroes.map((item) => <button key={item.id} aria-pressed={hero === item.id} onClick={() => setHero(item.id)}><span style={{ color: item.color }}>◆</span> {item.name}</button>)}</div><div className="hero-preview" aria-label={`Выбран герой: ${heroes.find((item) => item.id === hero)?.name || "Искра"}`}><WorkerFigure className="preview-worker" /><span>Твой герой: <b>{heroes.find((item) => item.id === hero)?.name || "Искра"}</b></span></div></div>
       <div className="map-canvas" style={{ "--world-accent": world.color }}>
         <div className="world-landscape" aria-hidden="true"><span className="landscape-mountain mountain-one"></span><span className="landscape-mountain mountain-two"></span><span className="landscape-tower tower-one"></span><span className="landscape-tower tower-two"></span><span className="landscape-gate">✦</span><span className="landscape-label">КРАЙ НЕИЗВЕДАННОГО</span></div>
         <div className="map-skyline skyline-left" aria-hidden="true"></div>
@@ -903,6 +903,9 @@ function App() {
   const [success, setSuccess] = useState(false);
   const [runtimeError, setRuntimeError] = useState("");
   const [errorLine, setErrorLine] = useState(null);
+  const [syntaxIssue, setSyntaxIssue] = useState(null);
+  const [nameIssues, setNameIssues] = useState([]);
+  const [selectedCommand, setSelectedCommand] = useState("forward");
   const [resultLine, setResultLine] = useState(null);
   const [activeLine, setActiveLine] = useState(null);
   const [traceStatus, setTraceStatus] = useState("ожидание исполнения");
@@ -930,6 +933,22 @@ function App() {
   const expected = expectedFor(level);
   const golfScore = mode === "golf" ? code.length : "--";
   const hintList = level.hints?.length ? level.hints : [level.hint || "Разбей задачу на небольшие шаги."];
+  const commands = { forward: "Сделать один шаг вперёд по направлению взгляда.", left: "Повернуть налево на 90° без движения.", right: "Повернуть направо на 90° без движения.", back: "Сделать один шаг назад, не разворачиваясь." };
+
+  useEffect(() => {
+    setSyntaxIssue(null);
+    setNameIssues([]);
+    if (!engineReady || !pyodideRef.current) return undefined;
+    const timer = setTimeout(() => {
+      try {
+        const check = `import ast, builtins, json\n__source = ${JSON.stringify(code)}\n__issues = []\ntry:\n    __tree = ast.parse(__source, filename="solution.py")\n    __known = set(dir(builtins)) | {"forward", "left", "right", "back", "moves", "trace_steps", "__name__"}\n    for __node in ast.walk(__tree):\n        if isinstance(__node, ast.Name) and isinstance(__node.ctx, (ast.Store, ast.Del)):\n            __known.add(__node.id)\n        elif isinstance(__node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):\n            __known.add(__node.name)\n        elif isinstance(__node, ast.arg):\n            __known.add(__node.arg)\n        elif isinstance(__node, (ast.Import, ast.ImportFrom)):\n            __known.update(alias.asname or alias.name.split('.')[0] for alias in __node.names if alias.name != '*')\n    for __node in ast.walk(__tree):\n        if isinstance(__node, ast.Name) and isinstance(__node.ctx, ast.Load) and __node.id not in __known:\n            __issues.append({"line": __node.lineno, "message": "Возможно, неизвестное имя: " + __node.id, "kind": "name"})\nexcept SyntaxError as e:\n    __issues.append({"line": e.lineno, "message": e.msg, "kind": "syntax"})\njson.dumps(__issues)`;
+        const issues = JSON.parse(String(pyodideRef.current.runPython(check)));
+        setSyntaxIssue(issues.find((issue) => issue.kind === "syntax") || null);
+        setNameIssues(issues.filter((issue) => issue.kind === "name"));
+      } catch { setSyntaxIssue(null); setNameIssues([]); }
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [code, engineReady]);
 
   useEffect(() => {
     if (!window.loadPyodide) {
@@ -1144,7 +1163,7 @@ function App() {
   const bestValue = best[levelIndex] ? `${best[levelIndex]}` : "--";
 
   return (
-    <div className={`app-shell hero-${hero}`}>
+    <div className={`app-shell hero-${hero}`} style={{ "--hero-color": heroes.find((item) => item.id === hero)?.color || heroes[0].color }}>
       <header className="topbar">
         <a className="brand" href="#top" aria-label="Парадокс компилятора">
           <span className="brand-mark">&#123; &#125;</span>
@@ -1197,9 +1216,10 @@ function App() {
 
           <section className="control-row"><div className="mode-switch" role="tablist" aria-label="Режим игры"><button className={`mode-button ${mode === "solve" ? "active" : ""}`} onClick={() => setMode("solve")} role="tab" aria-selected={mode === "solve"}>ОБУЧЕНИЕ</button><button className={`mode-button ${mode === "golf" ? "active" : ""}`} onClick={() => setMode("golf")} role="tab" aria-selected={mode === "golf"}>ГОЛЬФ <span>⌘</span></button></div><div className="control-actions"><button className="text-button" onClick={showNextHint}><span className="button-icon">✦</span> Подсказка <small>{hintIndex + 1}/{hintList.length}</small></button><button className="text-button" onClick={resetLevel}><span className="button-icon">↺</span> Сбросить</button><button className="run-button" onClick={runCode} disabled={isRunning}><span className="play-icon">{isRunning ? "◌" : "▶"}</span> {isRunning ? "Запускаю…" : level.execution === "movement" ? "Запустить героя" : "Проверить решение"} <kbd>Ctrl ↵</kbd></button></div></section>
           {hintOpen && <section className="hint-card" role="status"><div><span className="hint-label">ПОДСКАЗКА {String(hintIndex + 1).padStart(2, "0")} · БЕЗ ЛИМИТА</span><strong>{level.execution === "movement" ? "Фрагмент команды для героя" : "Фрагмент решения"}</strong></div><code>{hintList[hintIndex]}</code><button onClick={showNextHint}>Следующий фрагмент →</button></section>}
+          {level.execution === "movement" && <section className="command-guide" aria-label="Справочник команд"><div><span className="hint-label">СПРАВОЧНИК ГЕРОЯ</span><strong>Команды Python</strong><p>Выбери команду, чтобы узнать, что она делает.</p><div className="command-tabs">{Object.keys(commands).map((command) => <button key={command} aria-pressed={selectedCommand === command} onClick={() => setSelectedCommand(command)}><code>{command}()</code></button>)}</div></div><div className="command-detail"><strong>{selectedCommand}()</strong><p>{commands[selectedCommand]}</p><small>Без параметров · один вызов — одно действие</small></div></section>}
 
           <section className="lab-grid">
-            <article className="editor-panel panel"><div className="panel-header"><div className="panel-title"><span className="panel-index">01</span><span>ТВОЙ КОД</span></div><span className="file-badge">solution.py</span></div><div className="editor-tip" role="status"><span className="tip-icon">⌘</span><span>{runtimeError && errorLine ? `Ошибка Python: проверь строку ${errorLine}.` : level.execution === "movement" ? "Напиши команды героя. Служебные функции появятся во время запуска." : resultLine ? `Ответ не совпал. Проверь присваивание result в строке ${resultLine}; причина может быть и в другом месте.` : hasResult && !success ? "Ответ не совпал. Проверь вычисления и переменную result." : <>Напиши решение сам. Нажми «Подсказка», если нужен фрагмент кода.</>}</span></div><div className="editor-wrap"><div className="line-numbers" aria-hidden="true">{lineNumbers.map((line, index) => <div className={`${activeLine === index + 1 ? "active-line-number" : ""} ${errorLine === index + 1 || resultLine === index + 1 ? "error-line-number" : ""}`} key={`${line}-${index}`}>{line}</div>)}</div><div className="code-editor-surface"><HighlightedCode code={code} activeLine={activeLine} errorLine={errorLine || resultLine} /><textarea id="code-editor" ref={editorRef} value={code} onChange={(event) => updateCode(event.target.value)} onScroll={handleEditorScroll} onKeyDown={handleEditorKeyDown} spellCheck="false" aria-label="Редактор Python" /></div></div><div className="editor-footer"><span><i className="tiny-dot"></i> Python 3.11 <b className="editor-mode-label">SYNTAX LIVE</b></span><span>{code.length} символов</span></div></article>
+            <article className="editor-panel panel"><div className="panel-header"><div className="panel-title"><span className="panel-index">01</span><span>ТВОЙ КОД</span></div><span className="file-badge">solution.py</span></div><div className="editor-tip" role="status"><span className="tip-icon">⌘</span><span>{runtimeError && errorLine ? `Ошибка Python: проверь строку ${errorLine}.` : syntaxIssue ? `Синтаксическая ошибка, строка ${syntaxIssue.line}: ${syntaxIssue.message}` : nameIssues.length ? `Строка ${nameIssues[0].line}: ${nameIssues[0].message}` : level.execution === "movement" ? "Напиши команды героя. Служебные функции появятся во время запуска." : resultLine ? `Ответ не совпал. Проверь присваивание result в строке ${resultLine}; причина может быть и в другом месте.` : hasResult && !success ? "Ответ не совпал. Проверь вычисления и переменную result." : <>Напиши решение сам. Нажми «Подсказка», если нужен фрагмент кода.</>}</span></div><div className="editor-wrap"><div className="line-numbers" aria-hidden="true">{lineNumbers.map((line, index) => <div className={`${activeLine === index + 1 ? "active-line-number" : ""} ${errorLine === index + 1 || resultLine === index + 1 || syntaxIssue?.line === index + 1 || nameIssues.some((issue) => issue.line === index + 1) ? "error-line-number" : ""}`} key={`${line}-${index}`}>{line}</div>)}</div><div className="code-editor-surface"><HighlightedCode code={code} activeLine={activeLine} errorLine={errorLine || resultLine || syntaxIssue?.line} issueLines={nameIssues.map((issue) => issue.line)} /><textarea id="code-editor" ref={editorRef} value={code} onChange={(event) => updateCode(event.target.value)} onScroll={handleEditorScroll} onKeyDown={handleEditorKeyDown} spellCheck="false" aria-label="Редактор Python" /></div></div><div className="editor-footer"><span><i className="tiny-dot"></i> Python 3.11 <b className="editor-mode-label">SYNTAX LIVE</b></span><span>{code.length} символов</span></div></article>
             <article className="input-panel panel"><div className="panel-header"><div className="panel-title"><span className="panel-index">02</span><span>ИСПОЛНЕНИЕ</span></div><span className={`live-label ${runtimeError ? "error-label" : ""}`}>{runtimeError ? "ERROR" : "LIVE"}</span></div><ExecutionStage level={level} trace={trace} traceIndex={traceIndex} isPlaying={isPlaying} hasResult={hasResult} success={success} runtimeError={runtimeError} errorLine={errorLine} result={result} code={code} /><div className="input-caption"><span>{level.inputType}</span><span>{runtimeError ? "герой остановился на ошибке" : "герой выполняет твой код"}</span></div></article>
           </section>
 

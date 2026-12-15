@@ -409,6 +409,15 @@ dialog p { color: var(--muted); font-size: 13px; line-height: 1.6; }
 .hero-rose .worker-body { background:#f399b6; }
 .hero-sky .worker-body { background:#8abff5; }
 .hero-silver .worker-body { background:#c2cbd3; }
+.app-shell .worker-body { background:var(--hero-color, #ff9272); }
+.hero-preview { display:flex; align-items:center; gap:10px; color:#dce9e4; font-size:12px; }
+.preview-worker { position:relative; width:33px; height:65px; transform:scale(.7); transform-origin:center; flex:none; }
+.command-guide { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin:0 0 12px; padding:16px; border:1px solid #735f45; background:#28251f; color:#f5e6ca; }
+.command-guide strong { display:block; margin-top:5px; }.command-guide p { color:#d2c3a9; font-size:12px; line-height:1.5; }
+.command-tabs { display:flex; flex-wrap:wrap; gap:6px; }.command-tabs button { padding:8px; border:1px solid #6c604c; background:#171d1c; color:#9debd3; cursor:pointer; }.command-tabs button[aria-pressed="true"] { border-color:#9debd3; background:#2b4540; }
+.command-detail { padding:12px; background:#eee2c9; color:#202d2a; }.command-detail p { color:#34443e; }.command-detail small { color:#58675d; }
+.code-highlight-line.error-line { text-decoration:underline wavy #ff786e; text-underline-offset:3px; }
+@media (max-width:720px) { .command-guide { grid-template-columns:1fr; } }
 .map-path { position: absolute; left: 7%; top: 23%; width: 82%; height: 53%; border: 3px dashed rgba(143,240,211,.3); border-top-color: transparent; border-right-color: rgba(248,204,104,.35); border-radius: 48% 42% 54% 38%; transform: rotate(-12deg); opacity: .85; filter: drop-shadow(0 0 7px rgba(143,240,211,.13)); }
 .map-skyline { position: absolute; bottom: 0; width: 230px; height: 190px; opacity: .72; z-index: -1; background: linear-gradient(155deg, transparent 0 8%, #101b24 9% 22%, transparent 23% 34%, #101b24 35% 62%, transparent 63%), linear-gradient(90deg, #101b24 0 25%, transparent 26% 39%, #101b24 40% 72%, transparent 73%); border-top: 2px solid rgba(143,240,211,.17); }
 .skyline-left { left: -20px; transform: skewY(-7deg); }
