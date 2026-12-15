@@ -846,13 +846,13 @@ function ExpeditionMap({ levels, completed, activeIndex, onSelectLevel, worldInd
   const completedCount = levels.filter((_, index) => index >= world.start && index < world.end && completed.has(index)).length;
   return (
     <section className="map-screen" aria-label="Карта кодовой экспедиции">
-      <div className="map-topline"><span>ПРОТОКОЛ ЭКСПЕДИЦИИ / 01</span><span>PYTHON WORLD</span></div>
+      <div className="map-topline"><span>Карта экспедиции</span><span>Путешествие с Python</span></div>
       <header className="map-header">
-        <div><p className="map-kicker">МИР {worldIndex + 1} / {worlds.length}</p><h1>{world.name}</h1><p>{world.description}</p></div>
-        <div className="map-progress"><span>ПРОГРЕСС МИРА</span><strong>{completedCount} / {world.end - world.start}</strong><div><i style={{ width: `${(completedCount / (world.end - world.start)) * 100}%` }} /></div></div>
+        <div><p className="map-kicker">Мир {worldIndex + 1} из {worlds.length}</p><h1>{world.name}</h1><p>{world.description}</p></div>
+        <div className="map-progress"><span>Пройдено в этом мире</span><strong>{completedCount} / {world.end - world.start}</strong><div><i style={{ width: `${(completedCount / (world.end - world.start)) * 100}%` }} /></div></div>
       </header>
       <nav className="world-switcher" aria-label="Выбор мира">{worlds.map((item, index) => <button key={item.name} aria-pressed={worldIndex === index} onClick={() => setWorldIndex(index)}><span>0{index + 1}</span> {item.name}</button>)}</nav>
-      <div className="hero-picker"><strong>ВЫБЕРИ ГЕРОЯ</strong><div>{heroes.map((item) => <button key={item.id} aria-pressed={hero === item.id} onClick={() => setHero(item.id)}><span style={{ color: item.color }}>◆</span> {item.name}</button>)}</div><div className="hero-preview" aria-label={`Выбран герой: ${heroes.find((item) => item.id === hero)?.name || "Искра"}`}><WorkerFigure className="preview-worker" /><span>Твой герой: <b>{heroes.find((item) => item.id === hero)?.name || "Искра"}</b></span></div></div>
+      <div className="hero-picker"><strong>Твой герой</strong><div>{heroes.map((item) => <button key={item.id} aria-pressed={hero === item.id} onClick={() => setHero(item.id)}><span style={{ color: item.color }}>●</span> {item.name}</button>)}</div><div className="hero-preview" aria-label={`Выбран герой: ${heroes.find((item) => item.id === hero)?.name || "Искра"}`}><WorkerFigure className="preview-worker" /><span>Выбран: <b>{heroes.find((item) => item.id === hero)?.name || "Искра"}</b></span></div></div>
       <div className="map-canvas" style={{ "--world-accent": world.color }}>
         <div className="world-landscape" aria-hidden="true"><span className="landscape-mountain mountain-one"></span><span className="landscape-mountain mountain-two"></span><span className="landscape-tower tower-one"></span><span className="landscape-tower tower-two"></span><span className="landscape-gate">✦</span><span className="landscape-label">КРАЙ НЕИЗВЕДАННОГО</span></div>
         <div className="map-skyline skyline-left" aria-hidden="true"></div>
@@ -871,7 +871,7 @@ function ExpeditionMap({ levels, completed, activeIndex, onSelectLevel, worldInd
         ))}
         {activeIndex >= world.start && activeIndex < world.end && <div className="map-character-marker" style={{ "--map-x": `${levels[activeIndex]?.mapPosition?.[0] || 12}%`, "--map-y": `${levels[activeIndex]?.mapPosition?.[1] || 70}%` }} aria-hidden="true"><span>◆</span></div>}
       </div>
-      <footer className="map-footer"><div><span className="status-dot"></span><strong>КАРТА АКТИВНА</strong><small>Нажми на узел, чтобы открыть задачу</small></div></footer>
+      <footer className="map-footer"><div><strong>Выбери миссию</strong><small>Нажми на точку маршрута, чтобы начать</small></div></footer>
     </section>
   );
 }
@@ -896,6 +896,7 @@ function App() {
   const [hintOpen, setHintOpen] = useState(false);
   const [hintIndex, setHintIndex] = useState(0);
   const [mapOpen, setMapOpen] = useState(true);
+  const [sceneView, setSceneView] = useState(false);
   const [trace, setTrace] = useState([]);
   const [traceIndex, setTraceIndex] = useState(0);
   const [result, setResult] = useState(null);
@@ -1186,7 +1187,7 @@ function App() {
       </header>
 
       <main id="top">
-        {mapOpen ? <ExpeditionMap levels={levels} completed={completed} activeIndex={levelIndex} onSelectLevel={selectLevel} worldIndex={worldIndex} setWorldIndex={setWorldIndex} hero={hero} setHero={setHero} /> : <div className="workspace">
+        {mapOpen ? <ExpeditionMap levels={levels} completed={completed} activeIndex={levelIndex} onSelectLevel={selectLevel} worldIndex={worldIndex} setWorldIndex={setWorldIndex} hero={hero} setHero={setHero} /> : <div className={`workspace ${sceneView ? "workspace-scene-view" : ""}`}>
         <aside className="level-rail">
           <div className="rail-heading"><span>{campaignTitle}</span><span className="rail-count">{campaignEnd - campaignStart}</span></div>
           <nav id="level-list" aria-label="Выбор уровня">
@@ -1196,6 +1197,7 @@ function App() {
         </aside>
 
         <section className="main-column">
+          <div className="view-switcher" aria-label="Вид уровня"><button type="button" aria-pressed={!sceneView} onClick={() => setSceneView(false)}>Обычный вид</button><button type="button" aria-pressed={sceneView} onClick={() => setSceneView(true)}>Большая сцена</button></div>
           <section className="level-intro">
             <div className="intro-copy">
               <div className="kicker"><span>МИССИЯ {level.index}</span> / КОДОВАЯ ЭКСПЕДИЦИЯ</div>
