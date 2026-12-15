@@ -326,10 +326,16 @@ const additionalExpeditionLevels = [
   run: () => ({ result: level.commands, states: ["start", ...level.commands, "result"] }),
 }));
 
-const expeditionLevels = [...routeLevels, ...additionalExpeditionLevels].map((level, index) => ({
+const newMissions = [
+  { title: "Тропа искателей", mission: "Пройди вперёд, поверни направо и сделай ещё два шага.", commands: ["forward", "right", "forward", "forward"] },
+  { title: "Поворот у маяка", mission: "Поверни налево, пройди два шага и поверни направо.", commands: ["left", "forward", "forward", "right"] },
+  { title: "Возвращение к порталу", mission: "Пройди вперёд дважды, развернись и вернись двумя шагами.", commands: ["forward", "forward", "right", "right", "forward", "forward"] },
+].map((mission, index) => ({ ...additionalExpeditionLevels[0], ...mission, id: `world-new-${index}`, description: mission.mission, goal: "выполни маршрут", constraint: "Python", expected: mission.commands, hints: ["forward()", "right()", "left()"] }));
+const expeditionLevels = [...routeLevels, ...additionalExpeditionLevels, ...newMissions].map((level, index) => ({
   ...level,
+  input: level.commands,
   index: String(index + 1).padStart(2, "0"),
-  mapPosition: [[12, 70], [25, 55], [40, 68], [55, 45], [68, 61], [78, 35], [88, 54], [70, 18], [52, 25], [35, 30], [20, 22], [91, 18]][index] || [50, 50],
+  mapPosition: [[12, 70], [25, 55], [40, 68], [55, 45], [68, 61], [78, 35], [88, 54], [70, 18], [52, 25], [35, 30], [20, 22], [36, 55], [58, 68], [80, 40]][index] || [50, 50],
 }));
 
 // Новая учебная программа: числа становятся персонажами, а результат виден как действие над ними.
@@ -781,6 +787,7 @@ function ExecutionStage({ level, trace, traceIndex, isPlaying, hasResult, succes
         <span>{hasError ? "ERROR" : trace.length ? `ШАГ ${String(step + 1).padStart(2, "0")} / ${trace.length}` : "ОЖИДАНИЕ"}</span>
       </div>
       <div className="stage-room" aria-label={routeMode ? "Клеточная карта маршрута рабочего" : "Визуализация выполнения Python"}>
+        {adventureMode && <div className="dungeon-decor" aria-hidden="true"><span className="dungeon-arch"></span><span className="dungeon-torch torch-left">✦</span><span className="dungeon-torch torch-right">✦</span><span className="dungeon-banner">✧</span></div>}
         {shouldShowPath ? adventureMode ? <div className="adventure-map" aria-hidden="true">
           {Array.from({ length: 45 }, (_, index) => {
             const x = index % 9 - 4;
@@ -826,16 +833,27 @@ function ExecutionStage({ level, trace, traceIndex, isPlaying, hasResult, succes
   );
 }
 
-function ExpeditionMap({ levels, completed, activeIndex, onSelectLevel }) {
-  const completedCount = levels.filter((_, index) => completed.has(index)).length;
+const worlds = [
+  { name: "Подземелье искр", description: "Первые шаги и повороты в древних залах.", start: 0, end: 5, color: "#f6bd68" },
+  { name: "Кристальные острова", description: "Мосты, кристаллы и маршруты среди руин.", start: 5, end: 10, color: "#8ff0d3" },
+  { name: "Звёздный портал", description: "Новые испытания для опытного путешественника.", start: 10, end: 14, color: "#bfa3ff" },
+];
+const heroes = [{ id: "ember", name: "Искра", color: "#ff9272" }, { id: "aqua", name: "Волна", color: "#71d9d4" }, { id: "violet", name: "Луна", color: "#bd9bfa" }];
+
+function ExpeditionMap({ levels, completed, activeIndex, onSelectLevel, worldIndex, setWorldIndex, hero, setHero }) {
+  const world = worlds[worldIndex];
+  const completedCount = levels.filter((_, index) => index >= world.start && index < world.end && completed.has(index)).length;
   return (
     <section className="map-screen" aria-label="Карта кодовой экспедиции">
       <div className="map-topline"><span>ПРОТОКОЛ ЭКСПЕДИЦИИ / 01</span><span>PYTHON WORLD</span></div>
       <header className="map-header">
-        <div><p className="map-kicker">КАРТА ПОДЗЕМЕЛЬЯ</p><h1>Долина компилятора</h1><p>Выбирай узел, пиши Python и проводи героя через опасные сектора.</p></div>
-        <div className="map-progress"><span>ЭКСПЕДИЦИЯ</span><strong>{String(completedCount).padStart(2, "0")} / {String(levels.length).padStart(2, "0")}</strong><div><i style={{ width: `${(completedCount / levels.length) * 100}%` }} /></div></div>
+        <div><p className="map-kicker">МИР {worldIndex + 1} / {worlds.length}</p><h1>{world.name}</h1><p>{world.description}</p></div>
+        <div className="map-progress"><span>ПРОГРЕСС МИРА</span><strong>{completedCount} / {world.end - world.start}</strong><div><i style={{ width: `${(completedCount / (world.end - world.start)) * 100}%` }} /></div></div>
       </header>
-      <div className="map-canvas">
+      <nav className="world-switcher" aria-label="Выбор мира">{worlds.map((item, index) => <button key={item.name} aria-pressed={worldIndex === index} onClick={() => setWorldIndex(index)}><span>0{index + 1}</span> {item.name}</button>)}</nav>
+      <div className="hero-picker"><strong>ВЫБЕРИ ГЕРОЯ</strong><div>{heroes.map((item) => <button key={item.id} aria-pressed={hero === item.id} onClick={() => setHero(item.id)}><span style={{ color: item.color }}>◆</span> {item.name}</button>)}</div></div>
+      <div className="map-canvas" style={{ "--world-accent": world.color }}>
+        <div className="world-landscape" aria-hidden="true"><span className="landscape-mountain mountain-one"></span><span className="landscape-mountain mountain-two"></span><span className="landscape-tower tower-one"></span><span className="landscape-tower tower-two"></span><span className="landscape-gate">✦</span><span className="landscape-label">КРАЙ НЕИЗВЕДАННОГО</span></div>
         <div className="map-skyline skyline-left" aria-hidden="true"></div>
         <div className="map-skyline skyline-right" aria-hidden="true"></div>
         <div className="map-lava" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -845,12 +863,12 @@ function ExpeditionMap({ levels, completed, activeIndex, onSelectLevel }) {
         <div className="map-ruin ruin-two" aria-hidden="true"><i></i><i></i><i></i></div>
         <div className="map-path" aria-hidden="true"></div>
         <div className="map-compass" aria-hidden="true"><span>N</span><b>◆</b><small>SECTOR 01</small></div>
-        {levels.map((item, index) => (
+        {levels.map((item, index) => index >= world.start && index < world.end && (
           <button className={`map-level-node ${completed.has(index) ? "completed" : ""} ${activeIndex === index ? "active" : ""}`} style={{ "--map-x": `${item.mapPosition[0]}%`, "--map-y": `${item.mapPosition[1]}%` }} key={item.id} onClick={() => onSelectLevel(index)} aria-label={`Открыть уровень ${item.index}: ${item.title}`}>
             <span className="node-pulse"></span><strong>{item.index}</strong><small>{item.title}</small>{completed.has(index) && <em>✓</em>}
           </button>
         ))}
-        <div className="map-character-marker" style={{ "--map-x": `${levels[activeIndex]?.mapPosition?.[0] || 12}%`, "--map-y": `${levels[activeIndex]?.mapPosition?.[1] || 70}%` }} aria-hidden="true"><span>◆</span></div>
+        {activeIndex >= world.start && activeIndex < world.end && <div className="map-character-marker" style={{ "--map-x": `${levels[activeIndex]?.mapPosition?.[0] || 12}%`, "--map-y": `${levels[activeIndex]?.mapPosition?.[1] || 70}%` }} aria-hidden="true"><span>◆</span></div>}
       </div>
       <footer className="map-footer"><div><span className="status-dot"></span><strong>КАРТА АКТИВНА</strong><small>Нажми на узел, чтобы открыть задачу</small></div><div className="map-reward"><span>✦</span><strong>{completedCount === levels.length ? "ЗОЛОТОЙ ПРОПУСК ОТКРЫТ" : "НАГРАДА: ЗОЛОТОЙ ПРОПУСК"}</strong></div></footer>
     </section>
@@ -858,6 +876,9 @@ function ExpeditionMap({ levels, completed, activeIndex, onSelectLevel }) {
 }
 
 function App() {
+  const [worldIndex, setWorldIndex] = useState(0);
+  const [hero, setHero] = useState(() => localStorage.getItem("compiler-hero") || "ember");
+  useEffect(() => { localStorage.setItem("compiler-hero", hero); }, [hero]);
   const [levelIndex, setLevelIndex] = useState(0);
   const [mode, setMode] = useState("solve");
   const [code, setCode] = useState(levels[0].starter);
@@ -1101,7 +1122,7 @@ function App() {
   const bestValue = best[levelIndex] ? `${best[levelIndex]}` : "--";
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell hero-${hero}`}>
       <header className="topbar">
         <a className="brand" href="#top" aria-label="Парадокс компилятора">
           <span className="brand-mark">&#123; &#125;</span>
@@ -1112,7 +1133,7 @@ function App() {
       </header>
 
       <main id="top">
-        {mapOpen ? <ExpeditionMap levels={levels} completed={completed} activeIndex={levelIndex} onSelectLevel={selectLevel} /> : <div className="workspace">
+        {mapOpen ? <ExpeditionMap levels={levels} completed={completed} activeIndex={levelIndex} onSelectLevel={selectLevel} worldIndex={worldIndex} setWorldIndex={setWorldIndex} hero={hero} setHero={setHero} /> : <div className="workspace">
         <aside className="level-rail">
           <div className="rail-heading"><span>{campaignTitle}</span><span className="rail-count">{campaignEnd - campaignStart}</span></div>
           <nav id="level-list" aria-label="Выбор уровня">

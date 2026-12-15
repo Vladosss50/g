@@ -396,6 +396,14 @@ dialog p { color: var(--muted); font-size: 13px; line-height: 1.6; }
 .map-canvas { position: relative; min-height: 590px; overflow: hidden; border: 1px solid rgba(226,239,229,.18); background: linear-gradient(150deg, #243839 0%, #1a2a31 46%, #111a25 100%); box-shadow: 0 24px 70px rgba(0,0,0,.28); isolation: isolate; }
 .map-canvas::before { content: ""; position: absolute; inset: 0; z-index: -2; opacity: .38; background: repeating-linear-gradient(0deg, transparent 0 54px, rgba(226,239,229,.06) 55px 56px), repeating-linear-gradient(90deg, transparent 0 70px, rgba(226,239,229,.04) 71px 72px); }
 .map-canvas::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(125deg, rgba(143,240,211,.06), transparent 35%), linear-gradient(320deg, rgba(255,146,114,.05), transparent 40%); }
+.world-switcher, .hero-picker { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:14px 0; }
+.world-switcher button, .hero-picker button { background:#111e23; border:1px solid #354c4b; color:#dce9e4; padding:11px 15px; cursor:pointer; }
+.world-switcher button[aria-pressed="true"], .hero-picker button[aria-pressed="true"] { border-color:#8ff0d3; color:#8ff0d3; background:#1b3332; }
+.world-switcher button span, .hero-picker strong { color:#f6bd68; font-size:11px; letter-spacing:.08em; }
+.hero-picker div { display:flex; flex-wrap:wrap; gap:8px; }
+.map-canvas { border-color:var(--world-accent, #354c4b); }
+.hero-aqua .worker-body { background:#71d9d4; }
+.hero-violet .worker-body { background:#bd9bfa; }
 .map-path { position: absolute; left: 7%; top: 23%; width: 82%; height: 53%; border: 3px dashed rgba(143,240,211,.3); border-top-color: transparent; border-right-color: rgba(248,204,104,.35); border-radius: 48% 42% 54% 38%; transform: rotate(-12deg); opacity: .85; filter: drop-shadow(0 0 7px rgba(143,240,211,.13)); }
 .map-skyline { position: absolute; bottom: 0; width: 230px; height: 190px; opacity: .72; z-index: -1; background: linear-gradient(155deg, transparent 0 8%, #101b24 9% 22%, transparent 23% 34%, #101b24 35% 62%, transparent 63%), linear-gradient(90deg, #101b24 0 25%, transparent 26% 39%, #101b24 40% 72%, transparent 73%); border-top: 2px solid rgba(143,240,211,.17); }
 .skyline-left { left: -20px; transform: skewY(-7deg); }
@@ -425,3 +433,28 @@ dialog p { color: var(--muted); font-size: 13px; line-height: 1.6; }
 @keyframes map-marker-bob { from { margin-top: 0; } to { margin-top: 5px; } }
 @media (max-width: 1050px) { .workspace { grid-template-columns: 155px minmax(0, 1fr); } .stats-column { display: none; } .level-rail { padding-right: 16px; } }
 @media (max-width: 720px) { .topbar { padding: 0 17px; height: 62px; } .topbar-center { display: none; } .engine-pill { display: none; } .workspace { display: block; padding: 22px 16px 42px; } .map-screen { padding: 22px 16px 32px; } .map-topline { font-size: 8px; } .map-header { display: block; padding: 25px 0 18px; } .map-header h1 { font-size: 38px; } .map-header p:not(.map-kicker) { font-size: 12px; line-height: 1.45; } .map-progress { min-width: 0; margin-top: 18px; } .map-canvas { min-height: 470px; } .map-level-node { width: 76px; min-height: 55px; } .map-level-node small { font-size: 8px; } .map-footer { display: block; line-height: 1.6; } .map-footer small { display: block; margin-left: 16px; } .map-reward { margin-top: 10px; } .level-rail { min-height: 0; border: 0; padding: 0 0 22px; } #level-list { display: flex; overflow-x: auto; margin-top: 14px; padding-bottom: 4px; } .level-button { min-width: 142px; } .rail-footer { display: none; } .level-intro { display: block; } .mission-line { font-size: 16px !important; } .level-meta { display: flex; flex-wrap: wrap; gap: 6px 9px; margin-top: 22px; align-items: baseline; } .level-meta .meta-label { margin: 0; } .level-meta .meta-label:nth-of-type(2) { margin-left: 8px; } .how-to-play { grid-template-columns: 1fr 1fr; } .how-to-title { grid-column: 1 / -1; } .control-row { align-items: flex-start; gap: 15px; flex-direction: column; } .control-actions { width: 100%; justify-content: space-between; gap: 8px; } .text-button { font-size: 10px; } .run-button { margin-left: auto; } .hint-card { grid-template-columns: 1fr; gap: 9px; } .hint-card button { justify-self: start; } .lab-grid, .bottom-grid { grid-template-columns: 1fr; } .input-panel { min-height: 240px; } .input-stage { min-height: 171px; } .editor-panel { min-height: 300px; } .editor-wrap, #code-editor { min-height: 205px; } .trace-state { min-width: 145px; } .adventure-map { transform: scale(.9); transform-origin: center; } }
+
+/* Самостоятельная иллюстрация карты и каменной комнаты экспедиции. */
+.map-canvas { border: 8px solid #554737; outline: 1px solid #aa9063; background: #273638; }
+.map-canvas::before { opacity:.65; background: repeating-linear-gradient(32deg, transparent 0 35px, #192828 36px 39px), repeating-linear-gradient(145deg, #32433f 0 36px, #263734 37px 41px); }
+.world-landscape { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
+.landscape-mountain { position:absolute; bottom:-10%; width:36%; height:55%; background:#303331; clip-path:polygon(0 100%, 12% 42%, 32% 25%, 42% 0, 62% 39%, 80% 18%, 100% 100%); filter:drop-shadow(0 8px 0 #111b1b); opacity:.85; }
+.mountain-one { left:-9%; }.mountain-two { right:-10%; transform:scaleX(-1); }
+.landscape-tower { position:absolute; width:12%; height:24%; background:repeating-linear-gradient(0deg,#46483c 0 14px,#2a302b 15px 18px); border:6px solid #202926; border-radius:45% 45% 5px 5px; box-shadow:inset 8px 0 #5c5b49, 0 12px 0 #1c2826; opacity:.8; }
+.tower-one { left:12%; top:13%; }.tower-two { right:15%; bottom:13%; transform:scale(.8); }
+.landscape-gate { position:absolute; left:45%; top:13%; width:10%; height:18%; border:8px solid #756d53; border-bottom:0; border-radius:60px 60px 0 0; background:#172a2b; color:#f8cc68; display:grid; place-items:center; font-size:30px; box-shadow:0 8px #293129; }
+.landscape-label { position:absolute; left:50%; bottom:8%; transform:translateX(-50%); color:#d5c49c; opacity:.6; font:10px var(--mono); letter-spacing:.2em; white-space:nowrap; }
+.map-level-node { border:3px solid #806c4c; border-radius:5px; background:#272a25; box-shadow:0 4px 0 #151c1a,0 12px 18px #0007; }
+.map-level-node small { white-space:normal; overflow:visible; color:#f3e5c4; line-height:1.25; }
+.stage-adventure .stage-room { min-height:260px; background:#1c1e19; }
+.stage-adventure .stage-room::before { background:repeating-linear-gradient(0deg,transparent 0 26px,#22231d 27px 30px),repeating-linear-gradient(90deg,#4c493b 0 45px,#302f28 46px 50px); border:12px solid #282821; box-shadow:inset 0 0 0 4px #6e634b,inset 0 0 60px #101412; }
+.stage-adventure .stage-room::after { background:linear-gradient(180deg,#13181377,transparent 50%,#10150fcc); opacity:1; }
+.dungeon-decor { position:absolute; inset:0; pointer-events:none; z-index:1; }
+.dungeon-arch { position:absolute; top:12px; left:38%; width:24%; height:50px; border:8px solid #77705a; border-bottom:0; border-radius:55px 55px 0 0; background:repeating-linear-gradient(90deg,#151b19 0 9px,#41453a 10px 12px); }
+.dungeon-torch { position:absolute; top:25px; color:#ffcb6b; font-size:23px; text-shadow:0 0 14px #ff9a35; }.torch-left { left:12%; }.torch-right { right:12%; }
+.dungeon-banner { position:absolute; top:20px; right:22%; padding:10px 7px; color:#f6cb78; background:#703e35; border:2px solid #a68b60; }
+.adventure-tile { border-color:#393c32; background:linear-gradient(145deg,#8b8068,#605a4a); box-shadow:inset 0 2px #b1a68b,inset 0 -4px #444338,0 2px 3px #151b17; border-radius:3px; }
+.adventure-tile.visited { border-color:#e4ca82; background:linear-gradient(145deg,#a5966f,#7b704f); }
+.stage-adventure .stage-window { display:none; }
+.stage-adventure .stage-worker { filter:drop-shadow(0 3px 2px #000a); }
+@media (max-width:720px) { .map-canvas { border-width:5px; } .landscape-tower { width:17%; } .landscape-gate { width:16%; left:42%; } .map-level-node small { font-size:8px; } }
