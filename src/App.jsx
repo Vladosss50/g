@@ -912,6 +912,7 @@ function App() {
   const [traceTime, setTraceTime] = useState("-- ms");
   const [isRunning, setIsRunning] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [playbackDelay, setPlaybackDelay] = useState(900);
   const [helpOpen, setHelpOpen] = useState(false);
   const [engineReady, setEngineReady] = useState(false);
   const [engineLabel, setEngineLabel] = useState("Python engine / loading");
@@ -985,9 +986,9 @@ function App() {
       setIsPlaying(false);
       return undefined;
     }
-    const timer = setTimeout(() => setTraceIndex((current) => current + 1), 900);
+    const timer = setTimeout(() => setTraceIndex((current) => current + 1), playbackDelay);
     return () => clearTimeout(timer);
-  }, [isPlaying, trace, traceIndex]);
+  }, [isPlaying, trace, traceIndex, playbackDelay]);
 
   useEffect(() => {
     setActiveLine(trace[traceIndex]?.line || null);
@@ -1153,6 +1154,17 @@ function App() {
     else showToast("Трейс уже завершён");
   };
 
+  const previousTrace = () => {
+    setIsPlaying(false);
+    setTraceIndex((current) => Math.max(0, current - 1));
+  };
+
+  const togglePlayback = () => {
+    if (!trace.length) return;
+    if (traceIndex >= trace.length - 1) setTraceIndex(0);
+    setIsPlaying((playing) => !playing);
+  };
+
   const resetLevel = () => selectLevel(levelIndex);
   const showNextHint = () => {
     setHintOpen(true);
@@ -1223,7 +1235,7 @@ function App() {
             <article className="input-panel panel"><div className="panel-header"><div className="panel-title"><span className="panel-index">02</span><span>ИСПОЛНЕНИЕ</span></div><span className={`live-label ${runtimeError ? "error-label" : ""}`}>{runtimeError ? "ERROR" : "LIVE"}</span></div><ExecutionStage level={level} trace={trace} traceIndex={traceIndex} isPlaying={isPlaying} hasResult={hasResult} success={success} runtimeError={runtimeError} errorLine={errorLine} result={result} code={code} /><div className="input-caption"><span>{level.inputType}</span><span>{runtimeError ? "герой остановился на ошибке" : "герой выполняет твой код"}</span></div></article>
           </section>
 
-          <section className="trace-panel panel"><div className="panel-header trace-header"><div className="panel-title"><span className="panel-index">03</span><span>КАК ИЗМЕНИЛИСЬ ДАННЫЕ</span></div><div className="trace-tools"><span>{trace.length ? `${Math.min(traceIndex + 1, trace.length)} / ${trace.length} шагов` : "Появится после проверки"}</span><button className="square-button" onClick={stepTrace} title="Показать следующий шаг" aria-label="Показать следующий шаг">→</button></div></div><div className="trace-canvas"><TraceCanvas trace={trace} traceIndex={traceIndex} /></div><div className="trace-footer"><span>{traceStatus}</span><span>{traceTime}</span></div></section>
+          <section className="trace-panel panel"><div className="panel-header trace-header"><div className="panel-title"><span className="panel-index">03</span><span>КАК ИЗМЕНИЛИСЬ ДАННЫЕ</span></div><div className="trace-tools"><span aria-live="polite">{trace.length ? `Шаг ${Math.min(traceIndex + 1, trace.length)} / ${trace.length}` : "Сначала запусти героя"}</span></div></div><div className="playback-controls" aria-label="Управление выполнением"><button onClick={previousTrace} disabled={!trace.length || traceIndex === 0} aria-label="Предыдущий шаг">← Шаг</button><button onClick={togglePlayback} disabled={!trace.length} aria-label={isPlaying ? "Поставить на паузу" : traceIndex >= trace.length - 1 ? "Повторить выполнение" : "Продолжить выполнение"}>{isPlaying ? "Ⅱ Пауза" : traceIndex >= trace.length - 1 && trace.length ? "↻ Повторить" : "▶ Продолжить"}</button><button onClick={stepTrace} disabled={!trace.length || traceIndex >= trace.length - 1} aria-label="Следующий шаг">Шаг →</button><label>Скорость <select value={playbackDelay} onChange={(event) => setPlaybackDelay(Number(event.target.value))}><option value={1500}>Медленно</option><option value={900}>Обычно</option><option value={450}>Быстро</option></select></label></div><div className="trace-canvas"><TraceCanvas trace={trace} traceIndex={traceIndex} /></div><div className="trace-footer"><span>{traceStatus}</span><span>{traceTime}</span></div></section>
 
           <section className="bottom-grid"><article className={`result-panel panel ${hasResult ? (runtimeError ? "result-runtime-error" : success ? "result-success" : "result-error") : ""}`}><div className="panel-header"><div className="panel-title"><span className="panel-index">04</span><span>{runtimeError ? "РАЗБОР СБОЯ" : "РЕЗУЛЬТАТ МИССИИ"}</span></div><span className={`result-badge ${hasResult ? (runtimeError ? "runtime-error" : success ? "success" : "error") : ""}`}>{hasResult ? (runtimeError ? "ОШИБКА" : success ? "ГОТОВО" : "ЕЩЁ РАЗ") : "ЖДЁМ"}</span></div><div className="result-content">{runtimeError ? <><strong>Python остановился на строке {errorLine || "?"}</strong><br /><code className="error-message">{runtimeError}</code><span className="result-placeholder">Исправь отмеченную строку и запусти героя снова.</span></> : hasResult ? <><strong>{success ? "Миссия завершена" : "Герой не дошёл до цели"}</strong><br /><span className="result-placeholder">маршрут {success ? "совпадает с картой" : "нужно изменить"}</span></> : <span className="result-placeholder">Напиши команды и нажми <b>«Запустить героя»</b></span>}</div></article><article className="insight-panel panel"><div className="panel-header"><div className="panel-title"><span className="panel-index">05</span><span>{runtimeError ? "ЧТО СЛОМАЛОСЬ" : "ПОДСКАЗКА К МИССИИ"}</span></div><span className="spark">{runtimeError ? "!" : "✳"}</span></div><div className="insight-content">{runtimeError ? "Герой дошёл до проблемной строки и остановился. Проверь имя команды, скобки и порядок действий." : hasResult && !success ? "Сцена выполнила программу, но конечная координата не совпала с целью карты." : level.insight}</div></article></section>
         </section>

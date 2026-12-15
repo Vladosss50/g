@@ -315,6 +315,11 @@ kbd { color: #3f7775; font-size: 9px; border-left: 1px solid #62b1ab; padding-le
 .trace-panel { margin-top: 12px; }
 .trace-header { min-height: 48px; }
 .trace-tools { display: flex; align-items: center; gap: 12px; color: var(--muted); font: 10px var(--mono); }
+.playback-controls { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:12px 16px; border-bottom:1px solid var(--line); }
+.playback-controls button, .playback-controls select { padding:8px 11px; border:1px solid #536963; background:#152421; color:#b6f4df; font:11px var(--mono); cursor:pointer; }
+.playback-controls button:disabled { opacity:.45; cursor:not-allowed; }
+.playback-controls button:focus-visible, .playback-controls select:focus-visible { outline:2px solid #8ff0d3; outline-offset:2px; }
+.playback-controls label { display:flex; align-items:center; gap:7px; color:var(--muted); font:10px var(--mono); }
 .square-button { color: var(--cyan); }
 .trace-canvas { min-height: 214px; padding: 25px 18px; overflow-x: auto; background-color: #0e171d; background-image: linear-gradient(rgba(143,240,211,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(143,240,211,.035) 1px, transparent 1px); background-size: 22px 22px; }
 .trace-empty { height: 162px; display: grid; place-content: center; justify-items: center; gap: 10px; text-align: center; color: var(--muted); font: 11px/1.6 var(--mono); }
