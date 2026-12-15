@@ -404,6 +404,11 @@ dialog p { color: var(--muted); font-size: 13px; line-height: 1.6; }
 .map-canvas { border-color:var(--world-accent, #354c4b); }
 .hero-aqua .worker-body { background:#71d9d4; }
 .hero-violet .worker-body { background:#bd9bfa; }
+.hero-forest .worker-body { background:#a8d778; }
+.hero-sun .worker-body { background:#f4c769; }
+.hero-rose .worker-body { background:#f399b6; }
+.hero-sky .worker-body { background:#8abff5; }
+.hero-silver .worker-body { background:#c2cbd3; }
 .map-path { position: absolute; left: 7%; top: 23%; width: 82%; height: 53%; border: 3px dashed rgba(143,240,211,.3); border-top-color: transparent; border-right-color: rgba(248,204,104,.35); border-radius: 48% 42% 54% 38%; transform: rotate(-12deg); opacity: .85; filter: drop-shadow(0 0 7px rgba(143,240,211,.13)); }
 .map-skyline { position: absolute; bottom: 0; width: 230px; height: 190px; opacity: .72; z-index: -1; background: linear-gradient(155deg, transparent 0 8%, #101b24 9% 22%, transparent 23% 34%, #101b24 35% 62%, transparent 63%), linear-gradient(90deg, #101b24 0 25%, transparent 26% 39%, #101b24 40% 72%, transparent 73%); border-top: 2px solid rgba(143,240,211,.17); }
 .skyline-left { left: -20px; transform: skewY(-7deg); }
@@ -457,4 +462,18 @@ dialog p { color: var(--muted); font-size: 13px; line-height: 1.6; }
 .adventure-tile.visited { border-color:#e4ca82; background:linear-gradient(145deg,#a5966f,#7b704f); }
 .stage-adventure .stage-window { display:none; }
 .stage-adventure .stage-worker { filter:drop-shadow(0 3px 2px #000a); }
+.stage-show-path.hero-fallen .stage-worker { animation:hero-fall .65s ease-out forwards; transform-origin:50% 85%; }
+@keyframes hero-fall { from { transform:rotate(var(--route-angle)); } to { transform:rotate(85deg) translateY(8px); filter:grayscale(.8) drop-shadow(0 3px 2px #000a); } }
+.fallen-message { position:absolute; z-index:8; bottom:8px; left:50%; transform:translateX(-50%); max-width:90%; padding:6px 10px; background:#3a201d; border:1px solid #d87c6a; color:#ffe3d4; text-align:center; font:10px/1.3 var(--mono); }
+.victory-dialog { width:min(520px, calc(100vw - 32px)); max-height:calc(100vh - 32px); overflow:auto; padding:32px; border:5px solid #8a7049; border-radius:8px; background:#29251f; color:#f8eed7; text-align:center; box-shadow:0 20px 70px #000c,inset 0 0 0 2px #c4a66e; }
+.victory-dialog::backdrop { background:#080c0ed9; }
+.victory-dialog h2 { margin:8px 0; color:#ffd477; font-size:clamp(38px, 8vw, 64px); }
+.victory-dialog p { color:#e4d7b8; }
+.victory-stars { color:#ffd477; font-size:28px; letter-spacing:12px; }
+.victory-overline { color:#8ff0d3; font:11px var(--mono); letter-spacing:.16em; }
+.victory-loot { display:flex; justify-content:center; gap:12px; margin:24px 0; }
+.victory-loot div { flex:1; display:grid; gap:6px; padding:16px 8px; border:1px solid #8a7049; background:#171d1b; }
+.victory-loot div span { color:#8ff0d3; font-size:27px; }.victory-loot small { color:#c8b99a; }
+.victory-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; }.victory-actions button { padding:12px 18px; border:1px solid #9a845e; background:#3b4034; color:#fff5da; cursor:pointer; }.victory-actions .victory-next { background:#31785e; border-color:#8ff0d3; }
+@media (prefers-reduced-motion: reduce) { .stage-show-path.hero-fallen .stage-worker { animation-duration:.01ms; } }
 @media (max-width:720px) { .map-canvas { border-width:5px; } .landscape-tower { width:17%; } .landscape-gate { width:16%; left:42%; } .map-level-node small { font-size:8px; } }
